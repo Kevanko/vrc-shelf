@@ -1,0 +1,5 @@
+Pillow==12.2.0
+numpy==2.4.6
+moderngl==5.13.0
+glcontext==3.2.0
+assimp_py==1.2.0

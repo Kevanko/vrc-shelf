@@ -1,0 +1,52 @@
+if(UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode||UnityEditor.EditorApplication.isCompiling||UnityEditor.EditorApplication.isUpdating)return "busy";
+var rows=System.IO.File.ReadAllLines(System.IO.Path.Combine(stagePath,"moves.tsv"));
+var paths=new System.Collections.Generic.List<string>();
+var old=new System.Collections.Generic.List<string>();
+var fresh=new System.Collections.Generic.List<string>();
+var root=System.IO.Path.GetFullPath(UnityEngine.Application.dataPath)+System.IO.Path.DirectorySeparatorChar;
+var active=UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage();
+for(int i=0;i<rows.Length;i++){
+ var cols=rows[i].Split('\t');
+ var target=System.IO.Path.GetFullPath(cols[0]);
+ if(!target.StartsWith(root,System.StringComparison.OrdinalIgnoreCase))return "path";
+ var rel="Assets/"+target.Substring(root.Length).Replace('\\','/');
+ if(active!=null && active.assetPath==rel)return "busy";
+ if(UnityEngine.SceneManagement.SceneManager.GetSceneByPath(rel).isLoaded)return "busy";
+ var a=System.IO.Path.Combine(stagePath,"old"+i);
+ var b=System.IO.Path.Combine(stagePath,"new"+i);
+ if(System.IO.File.Exists(target)!=(cols[1]!="-")||System.IO.File.Exists(b)!=(cols[2]!="-"))return "changed";
+ if(System.IO.File.Exists(target)){
+  using(var sha=System.Security.Cryptography.SHA256.Create())
+  using(var file=System.IO.File.OpenRead(target)){
+   if(System.BitConverter.ToString(sha.ComputeHash(file)).Replace("-","").ToLowerInvariant()!=cols[1])return "changed";
+  }
+ }
+ if(System.IO.File.Exists(b)){
+  using(var sha=System.Security.Cryptography.SHA256.Create())
+  using(var file=System.IO.File.OpenRead(b)){
+   if(System.BitConverter.ToString(sha.ComputeHash(file)).Replace("-","").ToLowerInvariant()!=cols[2])return "changed";
+  }
+ }
+ paths.Add(target);old.Add(a);fresh.Add(b);
+}
+if(verifyOnly)return "checked";
+int started=-1;
+var written=new System.Collections.Generic.HashSet<int>();
+UnityEditor.AssetDatabase.StartAssetEditing();
+try {
+ for(int i=0;i<rows.Length;i++){
+  started=i;System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(paths[i]));
+  if(rows[i].EndsWith("\tfolder"))System.IO.Directory.CreateDirectory(paths[i].Substring(0,paths[i].Length-5));
+  if(rows[i].Split('\t')[1]!="-")System.IO.File.Move(paths[i],old[i]);
+  if(System.IO.File.Exists(fresh[i])){System.IO.File.Move(fresh[i],paths[i]);written.Add(i);}
+ }
+ System.IO.File.WriteAllText(System.IO.Path.Combine(stagePath,"committed"),"ok");
+} catch {
+ for(int i=started;i>=0;i--){
+  if(written.Contains(i))System.IO.File.Move(paths[i],fresh[i]);
+  if(System.IO.File.Exists(old[i]))System.IO.File.Move(old[i],paths[i]);
+ }
+ return "failed";
+} finally { UnityEditor.AssetDatabase.StopAssetEditing(); }
+UnityEditor.AssetDatabase.Refresh();
+return "ok";

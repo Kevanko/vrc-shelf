@@ -1,0 +1,1067 @@
+.matchRows .projectMatch {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+  color: #d5caff;
+}
+.matchRows {
+  max-height: 175px;
+  overflow: auto;
+}
+:root {
+  --surface: #181c27;
+  --line: #282d39;
+  --hint: #98a6bf;
+  --violet: #c4b5ff;
+}
+body button,
+body button:not(.primary):not(.on):not(.add):not(.fav):not(.danger) {
+  border-color: transparent;
+}
+body button {
+  background: transparent;
+  transition:
+    background 0.12s,
+    color 0.12s;
+  min-height: 32px;
+}
+body button:hover:not(:disabled) {
+  background: #2b3040;
+}
+body button.primary,
+body .primary:hover:not(:disabled) {
+  background: #bcaeff;
+  color: #100e1a;
+  border-color: transparent;
+}
+body button.primary:hover:not(:disabled) {
+  background: #d2c9ff;
+}
+body button.add,
+body button.on {
+  background: #302949;
+  border-color: transparent;
+  color: #d8ceff;
+}
+body button.danger {
+  background: transparent;
+  border-color: transparent;
+  color: #ffa19a;
+}
+body button.danger:hover {
+  background: #45272e;
+}
+body button:focus-visible,
+body summary:focus-visible {
+  outline: 2px solid #c3afff;
+  outline-offset: 2px;
+}
+body button:disabled {
+  opacity: 0.43;
+}
+body .panel,
+body .batch,
+body .shaderLine,
+body .versionLine,
+body .backupOps,
+body .prefabGroup,
+body .summaryStats {
+  border: 0;
+  box-shadow: none;
+}
+.floatCreate {
+  float: right;
+  margin-top: 4px;
+}
+.projectHead,
+.diskLine,
+.diskTitle,
+.pkgHeader,
+.photoStrip,
+.sheetActions,
+.addWays,
+.diskPreview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.projectHead {
+  margin: 0 0 14px;
+  min-height: 88px;
+}
+.projectHead h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+.projectHead p,
+.diskTitle small,
+.versionLine p {
+  font-size: 12px;
+  color: var(--hint);
+  margin: 2px 0;
+}
+.projectHead .projectPic {
+  width: 128px;
+  height: 82px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: #222633;
+}
+.projectPic img,
+.versionThumb {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.projectHead .launch {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.launch svg {
+  fill: currentColor;
+}
+#view .tabs {
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 14px;
+}
+#view .tabs button {
+  border: 0;
+  gap: 6px;
+  color: #a8b4cd;
+}
+#view .tabs button.on {
+  background: #302947;
+  color: #e0d9ff;
+}
+.diskNav,
+.pkgTools {
+  margin: 8px 0;
+  gap: 6px;
+}
+.diskLine {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 5px 8px;
+  min-height: 52px;
+  text-align: left;
+}
+.diskTitle {
+  padding: 1px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  justify-content: flex-start;
+  background: none;
+}
+.diskLine small {
+  display: block;
+}
+.diskLine:hover,
+.diskTitle:hover:not(:disabled) {
+  background: #191d29;
+}
+.fileBadge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #23283a;
+  font-weight: 650;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.fileBadge[title*="Substance"] {
+  background: #193114;
+  font-size: 19px;
+}
+.diskPreview {
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.diskPreview img {
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+}
+#diskImage {
+  max-width: 42%;
+  min-width: 75px;
+}
+#diskImage .fileBadge {
+  width: 72px;
+  height: 72px;
+  font-size: 24px;
+}
+.crumbs button,
+.diskNav button,
+.pkgHeader button,
+.pkgTools button,
+.row.batch button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.crumbs {
+  margin-bottom: 10px;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.crumbs button {
+  color: var(--violet);
+}
+.diskSummary {
+  margin-top: 16px;
+}
+.diskSummary summary {
+  padding: 10px;
+  color: var(--hint);
+}
+.pkgHeader {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pkgHeader .row,
+.pkgTools,
+.batch {
+  gap: 5px;
+}
+.pkgTools {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.row.batch {
+  background: none;
+  padding: 0;
+  margin: 6px 0;
+}
+.shelfSwitch,
+.newProject label,
+.noteEditor {
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--hint);
+  margin: 7px 0;
+}
+.shelfSwitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.shelfSwitch input {
+  appearance: none;
+  width: 34px;
+  height: 19px;
+  background: #393e50;
+  border-radius: 14px;
+  padding: 3px;
+  border: 0;
+  cursor: pointer;
+}
+.shelfSwitch input:checked {
+  background: #936be2;
+}
+.shelfSwitch input:before {
+  content: "";
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: white;
+}
+.shelfSwitch input:checked:before {
+  transform: translateX(15px);
+}
+.pkg .mark {
+  accent-color: #bcaaff;
+}
+.pkg .mark:disabled {
+  visibility: hidden;
+}
+.pkg select {
+  background: #1b202e;
+  border: 0;
+}
+.newProject input,
+.newProject select,
+.tagInput,
+.noteEditor textarea {
+  display: block;
+  width: 100%;
+  margin: 7px 0;
+}
+.newProject .tools {
+  margin: 0 0 12px;
+  gap: 4px;
+}
+.newProject .tools button {
+  padding: 5px 7px;
+  font-size: 12px;
+}
+.addWays {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.addWays button {
+  justify-content: flex-start;
+  background: var(--surface);
+  padding: 14px;
+}
+.sheetActions {
+  margin: 0 24px;
+  padding-top: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  gap: 5px;
+}
+.sheetActions + p {
+  margin: 4px 24px;
+  font-size: 12px;
+  color: var(--hint);
+}
+.renameTitle {
+  font-size: 19px;
+  padding: 0;
+  flex-direction: row-reverse;
+  text-align: left;
+  white-space: normal;
+}
+.renameTitle svg {
+  color: var(--hint);
+  flex-shrink: 0;
+}
+.assetSheet .facts .tools button {
+  white-space: normal;
+  padding: 9px 11px;
+}
+.noteEditor textarea {
+  background: #10141e;
+  color: #eef1fa;
+  border: 0;
+  resize: vertical;
+  min-height: 68px;
+  border-radius: 9px;
+  font: inherit;
+  padding: 12px;
+}
+.noteEditor svg {
+  vertical-align: middle;
+}
+.assetSheet .facts h3 {
+  margin: 8px 0;
+}
+.assetSheet .statline {
+  border: 0;
+}
+.photoStrip .reel {
+  min-width: 0;
+  flex: 1;
+}
+.photoSlot {
+  width: 54px;
+  height: 46px;
+  flex-shrink: 0;
+  justify-content: center;
+  border: 1px dashed #9484cc !important;
+  color: #c4b6ff;
+}
+.frame img {
+  cursor: zoom-in;
+}
+.zoomPhoto {
+  display: block;
+  max-width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  margin: auto;
+}
+.assetSheet .subtle {
+  font-size: 12px;
+  color: var(--hint);
+  padding: 4px;
+}
+.sheetMore {
+  padding-top: 0;
+}
+.versionThumb {
+  width: 68px;
+  height: 46px;
+  border-radius: 8px;
+}
+.versionLine {
+  background: none;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0;
+  margin: 0;
+  padding: 9px 0;
+}
+#sinceBackup {
+  padding: 8px 0 15px;
+  border-bottom: 1px solid var(--line);
+}
+#sinceBackup h3 {
+  margin: 0;
+}
+.readable {
+  max-height: 32vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.readable summary {
+  padding: 8px 4px;
+}
+.readable small {
+  margin-left: 14px;
+}
+#sinceContent {
+  margin-top: 8px;
+}
+@media (max-width: 850px) {
+  .projectHead .projectPic {
+    width: 80px;
+    height: 62px;
+  }
+  .projectHead {
+    gap: 4px;
+  }
+  .projectHead h2 {
+    font-size: 18px;
+  }
+  .pkgHeader,
+  .sheetActions,
+  .pkgTools {
+    gap: 3px;
+  }
+  .diskTitle small {
+    max-width: 42vw;
+  }
+  .addWays {
+    grid-template-columns: 1fr;
+  }
+  .diskLine {
+    gap: 4px;
+  }
+  .projectHead button {
+    padding: 5px;
+  }
+}
+
+.importZone {
+  border: 1px dashed #7668aa;
+  border-radius: 12px;
+  padding: 15px;
+  background: #a189ff0a;
+}
+body.receiving:after,
+body.receiving dialog[open]:after {
+  content: "Отпусти, чтобы добавить в библиотеку";
+  pointer-events: none;
+  position: fixed;
+  inset: 14px;
+  display: grid;
+  place-items: center;
+  z-index: 2000;
+  background: #151323ee;
+  border: 2px dashed #ad9bf9;
+  border-radius: 16px;
+  font-weight: 600;
+  font-size: 19px;
+  color: #edebff;
+}
+body.receiving dialog:has(.photoSlot):after {
+  content: "Отпусти фото для галереи или пакет для библиотеки";
+}
+
+#coverageHint {
+  font-size: 12px;
+  color: #b1bed5;
+  margin: 6px 0;
+}
+#targetRows .targetWrap {
+  position: relative;
+  min-width: 0;
+}
+#targetRows .targetRow {
+  height: 100%;
+}
+.targetWrap:has(.missingLink) .targetRow {
+  padding-right: 122px;
+}
+.installState.partial {
+  color: #ffd093;
+}
+.over .installState.partial {
+  background: #ffbc5114;
+}
+.missingLink {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: #ffc36f12;
+  color: #ffd093;
+  font-size: 12px;
+  padding: 7px;
+  white-space: nowrap;
+}
+.missingLink:hover {
+  background: #ffc36f28;
+}
+#gaps:not(:empty) {
+  border-top: 1px solid var(--l);
+  padding: 8px 0;
+}
+.gapList {
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  font-size: 13px;
+  color: #d6dcee;
+}
+.gapList b,
+.gapList summary {
+  color: #ffd093;
+}
+.gapList div {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--l);
+}
+
+.installState {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #c6bbfa;
+  line-height: 19px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.installState.complete {
+  color: #74dec0;
+}
+.targetRow .installState,
+.over .installState {
+  vertical-align: middle;
+}
+.over .installState {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #a088fe16;
+  margin-right: 6px;
+}
+.over .installState.complete {
+  background: #45d7ae15;
+}
+.importBar .space > b {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+.importActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.importActions .danger {
+  background: transparent;
+  color: #ffaca9;
+  border: none;
+  font-size: 13px;
+}
+.importActions .danger:hover {
+  background: #ff71691c;
+}
+.importDiff {
+  max-height: 23vh;
+  overflow: auto;
+  margin-top: 8px;
+}
+.importDiffRow {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--l);
+  font-size: 13px;
+}
+.importDiffRow > span {
+  width: 96px;
+  color: #ffc684;
+}
+.importDiffRow > span.delta-add {
+  color: #74dec0;
+}
+.importDiffRow small {
+  display: block;
+  color: var(--m);
+  font-size: 12px;
+}
+.importDiffRow .space {
+  overflow-wrap: anywhere;
+}
+.importDiffRow summary {
+  color: var(--a);
+  cursor: pointer;
+}
+.importDiffRow code {
+  display: block;
+  color: #ffaaa6;
+  white-space: pre-wrap;
+}
+.importDiffRow code + code {
+  color: #74dec0;
+}
+
+dialog:has(#importTargets) #changes {
+  min-height: 0;
+}
+dialog:has(#importTargets) #targetRows {
+  max-height: clamp(115px, 23vh, 242px);
+}
+dialog:has(#importTargets) #operation[type="hidden"],
+#importTargets[hidden] {
+  display: none;
+}
+.importBar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--l);
+  padding: 16px 0 8px;
+  margin-top: 12px;
+}
+.importBar .space {
+  min-width: min(270px, 100%);
+  overflow-wrap: anywhere;
+}
+.importBar p {
+  margin: 4px 0 0;
+}
+.importBar button.primary {
+  min-height: 42px;
+  padding: 0 18px;
+  white-space: nowrap;
+  flex: none;
+}
+.importFiles > summary {
+  color: var(--m);
+  font-size: 13px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+@media (max-height: 700px) {
+  dialog:has(#importTargets) {
+    padding: 14px 20px;
+  }
+  dialog:has(#importTargets) #targetRows {
+    max-height: 20vh;
+  }
+}
+
+.resultTools,
+.sortKeys,
+.pageNav {
+  display: flex;
+  align-items: center;
+}
+.resultTools {
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.sortKeys {
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.pageNav {
+  gap: 3px;
+  flex: none;
+  justify-content: center;
+  margin: 6px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--m);
+}
+.shelf + .pageNav,
+.inventory + .pageNav,
+.diskLine + .pageNav {
+  margin: 18px auto;
+}
+.sortKeys button,
+.pageNav button {
+  height: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #aab4ca;
+  box-shadow: none;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sortKeys button svg {
+  opacity: 0.68;
+}
+.sortKeys button[aria-pressed="true"] {
+  color: #ded6ff;
+  background: #302a49;
+}
+.sortKeys button[aria-pressed="true"] svg {
+  opacity: 1;
+  color: #c4b5ff;
+}
+.pageNav button {
+  padding: 0;
+  width: 32px;
+  min-width: 32px;
+  color: #dae0f0;
+}
+.pageNav button:disabled {
+  opacity: 0.32;
+}
+.pageNav button:hover:enabled,
+.sortKeys button:hover {
+  background: #ffffff12;
+  color: white;
+}
+.sortKeys button[aria-pressed="true"]:hover {
+  background: #40375f;
+}
+.pageNav input[type="text"] {
+  min-width: 0;
+  width: 60px;
+  height: 32px;
+  flex: none;
+  text-align: center;
+  padding: 0 2px;
+  border-radius: 8px;
+  color: #ede9ff;
+  font-weight: 600;
+  background: #242239;
+  border: 1px solid #554980;
+  margin: 0 4px;
+}
+.pageNav input:focus {
+  outline: 2px solid var(--a);
+  outline-offset: 1px;
+}
+.pageNav b {
+  width: 6ch;
+  text-align: center;
+  color: #d9def0;
+  font-weight: 500;
+}
+#diffPages {
+  display: flex;
+  justify-content: center;
+}
+@media (max-width: 1100px) {
+  .sortKeys button {
+    padding: 0 6px;
+    gap: 3px;
+  }
+  .resultTools {
+    column-gap: 4px;
+  }
+}
+
+body .preferences .prefRow {
+  margin: 0;
+  padding: 7px 0;
+}
+body .preferences .prefRow label,
+body .preferences .shelfSwitch {
+  margin: 0;
+}
+body .preferences h3 {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+body .preferences h3:first-child {
+  margin-top: 0;
+  padding: 0;
+}
+body .preferences p {
+  margin: 2px 0;
+  line-height: 1.45;
+}
+.localPkg {
+  grid-column: 1/3;
+  text-align: right;
+  color: var(--hint);
+}
+body .line.pkg {
+  min-height: 56px;
+}
+body .pkgActions button.packageApply:disabled {
+  background: transparent;
+}
+body .prefRow input {
+  cursor: pointer;
+}
+body .diskTitle {
+  gap: 12px;
+}
+body .diskLine button[aria-label^="Удалить"] {
+  color: #d39da8;
+}
+body .summaryStats {
+  border: none;
+}
+body .row.batch {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 4px 10px;
+  background: #151925;
+  border: none;
+  border-radius: 9px;
+}
+.batch label,
+.prefRow,
+.preferences h3,
+.sortLine,
+.pkgActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.batch label {
+  margin: 0;
+  color: #d3d9ec;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.batch input,
+.pkg input {
+  accent-color: #bca7ff;
+}
+.pkgActions {
+  display: grid;
+  grid-template-columns: 112px 112px 36px;
+  gap: 10px;
+}
+.pkgActions select,
+.pkgActions button {
+  height: 34px;
+  width: 100%;
+  margin: 0;
+  justify-content: center;
+  min-height: 34px;
+  white-space: nowrap;
+}
+.pkgActions button.danger,
+.pkgActions button[aria-label="Удалить пакет"] {
+  grid-column: 3;
+  color: #98a6bf;
+}
+.pkgActions .packageApply:disabled {
+  background: transparent;
+  color: #82ceb8;
+  opacity: 1;
+  border: 0;
+}
+.pkgActions button[aria-label="Включить бета-версии"] {
+  grid-column: 1/3;
+}
+.line.pkg {
+  gap: 14px;
+  padding: 10px 8px;
+}
+.pkg .space {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pkg p {
+  margin: 4px 0 0;
+}
+.pkgTools .spin svg {
+  animation: shelfturn 1s linear infinite;
+}
+@keyframes shelfturn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.preferences h3 {
+  margin: 18px 0 2px;
+  color: #c9bdff;
+  font-size: 15px;
+}
+.preferences h3:not(:first-child) {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.prefRow {
+  justify-content: space-between;
+  padding: 11px 0;
+  gap: 24px;
+  color: #ecedf6;
+  text-transform: none;
+  font-size: 14px;
+  letter-spacing: normal;
+}
+.prefRow p,
+.preferences p {
+  font-size: 13px;
+  color: #a8b4ca;
+  line-height: 1.55;
+  margin: 5px 0;
+}
+.prefRow label {
+  color: #acbad1;
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 13px;
+}
+.prefRow select {
+  margin-left: 10px;
+}
+.sortLine {
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+.sortLine button {
+  font-size: 12px;
+  color: var(--hint);
+  border: 0;
+}
+.sortLine button:first-child {
+  margin-right: auto;
+}
+.sortLine button.on {
+  background: transparent;
+  color: var(--violet);
+}
+.crumbs {
+  padding: 5px 8px;
+  background: #171c27;
+  border-radius: 9px;
+  color: #76839e;
+  margin: 8px 0;
+  gap: 2px;
+}
+.crumbs button:last-of-type {
+  color: #cec3ff;
+  font-weight: 600;
+}
+.diskLine button.danger {
+  color: #998c9f;
+  padding: 6px;
+  background: none;
+  border: 0;
+}
+.diskLine button.danger:hover,
+.pkgActions button[aria-label="Удалить пакет"]:hover {
+  color: #ff9797;
+  background: #39212b;
+}
+.fileBadge svg {
+  flex-shrink: 0;
+}
+.usageTabs {
+  margin-bottom: 14px;
+}
+@media (max-width: 980px) {
+  .pkgActions {
+    grid-template-columns: 94px 103px 32px;
+    gap: 6px;
+  }
+  .prefRow {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .projectHead {
+    gap: 6px;
+  }
+}
+
+.layoutOptions {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+}
+.layoutOptions label {
+  margin: 0;
+  color: #f0eefb;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  border-radius: 10px;
+  background: #1e212d;
+}
+.layoutOptions label:has(input:checked) {
+  background: #302945;
+  box-shadow: inset 3px 0 #b8aaff;
+}
+.layoutOptions input {
+  accent-color: #c3b5ff;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.layoutOptions small {
+  font-size: 13px;
+  font-weight: 400;
+  display: block;
+  margin-top: 4px;
+  color: #c0c7dc;
+}
+.layoutRows {
+  max-height: 24vh;
+  overflow: auto;
+  margin: 12px 0 18px;
+}
+.layoutPair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.layoutPair span {
+  color: #b4a9ff;
+}
+.source {
+  overflow-wrap: anywhere;
+}

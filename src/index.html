@@ -1,0 +1,1731 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob: https://api.vrchat.cloud; object-src 'none'; base-uri 'none'"
+  /><title>VRC Shelf</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0e1016;
+      color: #edf0fa;
+      font:
+        14px "Segoe UI",
+        sans-serif;
+      display: flex;
+      height: 100vh;
+      --m: #99a3b9;
+      --a: #b9abff;
+      --l: #ffffff14;
+      color-scheme: dark;
+    }
+    svg {
+      vertical-align: middle;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid var(--l);
+      border-radius: 10px;
+      background: #1a1e29;
+      padding: 10px 14px;
+      outline-offset: 3px;
+      min-width: 0;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      display: inline-flex;
+      gap: 9px;
+      align-items: center;
+      justify-content: center;
+      transition: 0.18s;
+    }
+    button:hover,
+    select:hover {
+      background: #292c3c;
+      border-color: #9388ee77;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    button:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    button.primary {
+      background: #c0b4ff;
+      color: #18122c;
+      font-weight: 650;
+    }
+    button.primary:hover {
+      background: #d6ceff;
+    }
+    aside {
+      width: 218px;
+      background: #11141c;
+      border-right: 1px solid var(--l);
+      padding: 26px 15px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .logo {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.7px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 10px 26px;
+    }
+    .logo svg {
+      color: #b4a1ff;
+    }
+    aside button {
+      justify-content: flex-start;
+      background: none;
+      border-color: transparent;
+      padding: 12px;
+      color: #b1bbcf;
+      gap: 12px;
+      font-weight: 500;
+    }
+    aside button.on,
+    .on {
+      background: #302a49;
+      color: #d0c3ff;
+      border-color: #8775fa26;
+    }
+    aside b {
+      margin-left: auto;
+      font: 12px Consolas;
+      color: var(--m);
+    }
+    small,
+    .meta {
+      font:
+        12px/1.5 Consolas,
+        monospace;
+      color: var(--m);
+    }
+    label {
+      display: block;
+      color: var(--m);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.55px;
+      font-weight: 600;
+      margin: 18px 10px 9px;
+    }
+    .space {
+      flex: 1;
+    }
+    .source {
+      border-top: 1px solid var(--l);
+      padding: 17px 9px 0;
+      margin-top: 12px;
+      line-height: 1.9;
+    }
+    .dot {
+      display: inline-block;
+      background: #76dfbe;
+      border-radius: 50%;
+      width: 7px;
+      height: 7px;
+      margin-right: 8px;
+      box-shadow: 0 0 12px #51d19980;
+    }
+    main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    header,
+    .row,
+    .tools,
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 18px 30px;
+      border-bottom: 1px solid var(--l);
+      flex-wrap: nowrap;
+    }
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex: 1;
+      color: var(--m);
+    }
+    .search input {
+      padding: 7px;
+      background: none;
+      border: none;
+      outline: none;
+      width: 100%;
+      color: white;
+    }
+    kbd {
+      border: 1px solid var(--l);
+      border-radius: 6px;
+      padding: 4px 7px;
+      white-space: nowrap;
+    }
+    section {
+      overflow: auto;
+      flex: 1;
+      scrollbar-color: #35394b transparent;
+      padding: 28px 30px 60px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 30px;
+      font-weight: 620;
+      letter-spacing: -0.9px;
+      overflow-wrap: anywhere;
+    }
+    h2 {
+      font-size: 19px;
+      font-weight: 600;
+    }
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+    p {
+      line-height: 1.55;
+      color: var(--m);
+      overflow-wrap: anywhere;
+      margin-top: 5px;
+    }
+    .tools {
+      margin: 21px 0 18px;
+    }
+    .tools button,
+    .tabs button {
+      padding: 8px 13px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(283px, 100%), 1fr));
+      gap: 18px;
+    }
+    .card {
+      border-radius: 15px;
+      overflow: hidden;
+      background: #171b25;
+      border: 1px solid #ffffff12;
+      cursor: pointer;
+      transition: 0.24s;
+      min-width: 0;
+      position: relative;
+    }
+    .card:hover {
+      border-color: #a193ff99;
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px #0004;
+    }
+    .art {
+      height: 158px;
+      position: relative;
+      overflow: hidden;
+      background: #131623;
+    }
+    .art > svg,
+    .art > img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+      transition: 0.45s;
+    }
+    .card:hover .art > svg,
+    .card:hover .art > img {
+      transform: scale(1.055);
+    }
+    .chip,
+    .star {
+      position: absolute;
+      background: #10121dc9;
+      backdrop-filter: blur(10px);
+      border: 1px solid #ffffff24;
+      border-radius: 8px;
+      top: 12px;
+      left: 12px;
+      padding: 5px 9px;
+      color: white;
+      font: 12px/1.4 Consolas;
+    }
+    .star {
+      right: 12px;
+      left: auto;
+      top: 11px;
+      padding: 6px;
+    }
+    .fav {
+      color: #ffd47c;
+    }
+    .cardBody {
+      padding: 15px 17px;
+    }
+    .cut {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .cardBody .row {
+      margin-top: 14px;
+      border-top: 1px solid var(--l);
+      padding-top: 12px;
+      color: #b2bcd1;
+      font-size: 13px;
+    }
+    .cardBody p {
+      font-size: 13px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: #242a39;
+      color: #b9c4da;
+    }
+    .accent {
+      color: var(--a);
+    }
+    .line {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 11px 8px;
+      border-bottom: 1px solid var(--l);
+      min-width: 0;
+    }
+    .line:hover {
+      background: #ffffff04;
+    }
+    .line > div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .line p {
+      margin: 3px 0 0;
+      font-size: 12px;
+    }
+    .line button {
+      padding: 7px 10px;
+    }
+    .thumb {
+      width: 52px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      border-radius: 9px;
+      background: #242739;
+      color: var(--a);
+      overflow: hidden;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .panel {
+      background: #161923;
+      border: 1px solid var(--l);
+      border-radius: 14px;
+      padding: 18px;
+      margin: 14px 0;
+    }
+    .tabs {
+      gap: 4px;
+      margin: 24px 0 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--l);
+    }
+    .tabs button:not(.on) {
+      background: none;
+      border-color: transparent;
+      color: #b5bed1;
+    }
+    .tabs button:hover {
+      color: white;
+    }
+    .hero {
+      display: flex;
+      gap: 22px;
+      margin-top: 20px;
+      align-items: center;
+    }
+    .hero .art {
+      width: 32%;
+      border-radius: 14px;
+      flex: none;
+    }
+    .hero .row {
+      margin-top: 14px;
+    }
+    .bar {
+      height: 6px;
+      background: #292d3a;
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 10px 0 15px;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #8975fc, #6cdece);
+    }
+    .empty {
+      text-align: center;
+      padding: 64px 14px;
+      color: var(--m);
+    }
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      right: 28px;
+      max-width: 560px;
+      background: #302c46;
+      color: white;
+      box-shadow: 0 10px 42px #0008;
+      padding: 15px 20px;
+      border-radius: 12px;
+      z-index: 9;
+      overflow-wrap: anywhere;
+    }
+    dialog {
+      border: 1px solid #414255;
+      background: #161923;
+      color: white;
+      border-radius: 17px;
+      padding: 24px;
+      width: min(820px, 91vw);
+      max-height: 85vh;
+    }
+    dialog::backdrop {
+      background: #05060ac9;
+      backdrop-filter: blur(5px);
+    }
+    dialog .row:first-child {
+      margin-bottom: 16px;
+    }
+    .page {
+      margin-top: 20px;
+    }
+    #progress {
+      padding: 10px 30px;
+      background: #30294a;
+    }
+    select {
+      max-width: 100%;
+    }
+    #scene {
+      max-width: 46%;
+    }
+    .art img[src=""] {
+      display: none;
+    }
+    .muted {
+      color: var(--m);
+    }
+    .thumb.big {
+      width: 86px;
+      height: 74px;
+    }
+    .thumb.big img {
+      object-fit: cover;
+    }
+    .wrap {
+      overflow-wrap: anywhere;
+    }
+    button svg {
+      flex: none;
+    }
+    .filetitle {
+      font-weight: 550;
+      overflow-wrap: anywhere;
+    }
+    .logo span {
+      white-space: nowrap;
+    }
+    @media (max-width: 1020px) {
+      aside {
+        width: 68px;
+        padding: 18px 8px;
+      }
+      aside span,
+      aside b,
+      aside label,
+      .source {
+        display: none;
+      }
+      aside button {
+        justify-content: center;
+      }
+      .logo {
+        margin: 0 auto 20px;
+      }
+      section,
+      header {
+        padding: 18px;
+      }
+      .grid {
+        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      }
+      .line {
+        gap: 8px;
+      }
+      .hero .art {
+        width: 28%;
+      }
+      kbd {
+        display: none;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+    .inventory {
+      grid-template-columns: repeat(auto-fill, minmax(min(224px, 100%), 1fr));
+      gap: 15px;
+    }
+    .packArt {
+      height: 175px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse at center, #282b40, #11131d);
+      color: #8277bb;
+    }
+    .packArt > svg {
+      position: static;
+      width: 54px;
+      height: 54px;
+    }
+    .packArt > img {
+      object-fit: contain;
+    }
+    .inventory .cardBody {
+      padding: 13px;
+    }
+    .inventory .row {
+      gap: 6px;
+      min-height: 42px;
+    }
+    .inventory button {
+      padding: 6px;
+    }
+    .detailPic {
+      width: 100%;
+      height: 280px;
+      object-fit: contain;
+      background: #10121a;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .page {
+      margin-top: 0;
+      gap: 4px;
+    }
+    .page button {
+      padding: 7px 10px;
+    }
+    .inventory + .page {
+      margin-top: 18px;
+    }
+    .tools {
+      margin: 14px 0;
+    }
+    .line button {
+      flex-shrink: 0;
+    }
+    summary {
+      cursor: pointer;
+    }
+    .line .space {
+      min-width: 0;
+    }
+    #hist .line {
+      flex-wrap: wrap;
+    }
+    .panel details {
+      margin-top: 12px;
+    }
+    .thumb.big {
+      height: 78px;
+      width: 100px;
+    }
+    #scene {
+      max-width: 45%;
+    }
+    .grid .cardBody > .row small {
+      font-size: 11.5px;
+    }
+    @media (max-width: 1020px) {
+      .line {
+        flex-wrap: wrap;
+      }
+      .line .space {
+        min-width: 135px;
+      }
+      .hero .art {
+        height: 145px;
+      }
+      .inventory {
+        grid-template-columns: repeat(auto-fill, minmax(204px, 1fr));
+      }
+    }
+    /*THEME*/
+  </style>
+  <aside id="side"></aside>
+  <main>
+    <header>
+      <div class="search" id="search">
+        <input
+          id="q"
+          placeholder="Поиск по библиотеке"
+          autocomplete="off"
+        /><kbd>Ctrl K</kbd>
+      </div>
+      <button id="refresh" onclick="scan()"></button>
+    </header>
+    <div id="progress" hidden></div>
+    <section id="view">Читаю локальный индекс…</section>
+  </main>
+  <div id="toast" hidden></div>
+  <dialog id="modal"></dialog>
+  <input
+    hidden
+    type="file"
+    id="cover"
+    accept="image/png,image/jpeg,image/webp"
+  />
+  <script>
+    const shelfDir=__SHELF_DIRECTORY__;
+    const $ = (s) => document.getElementById(s),
+      v = $("view"),
+      q = $("q"),
+      m = $("modal"),
+      esc = (x) =>
+        String(x ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        ),
+      num = (x) => x.toLocaleString("ru"),
+      size = (x) => {
+        let i = 0;
+        while (x >= 1024 && i < 4) {
+          i++;
+          x /= 1024;
+        }
+        return (
+          x.toFixed(i > 1 ? 2 : 0) + " " + ["Б", "КиБ", "МиБ", "ГиБ", "ТиБ"][i]
+        );
+      },
+      date = (t) =>
+        new Date(t * 1000).toLocaleString("ru", {
+          dateStyle: "short",
+          timeStyle: "short",
+        }),
+      base = (x) => x.split("\\").pop(),
+      lower = (x) => x.toLocaleLowerCase(),
+      normalized = (x) =>
+        lower(String(x))
+          .replace(/[._+\-\\/]+/g, " ")
+          .replace(/\s+/g, " "),
+      match = (x) =>
+        !q.value ||
+        normalized(q.value.trim())
+          .split(/\s+/)
+          .every((word) => normalized(x).includes(word));
+    const paths = {
+      grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+      box: "M12 2 2 7v10l10 5 10-5V7z M2 7l10 5 10-5M12 12v10M7 4.5l10 5",
+      star: "M12 2l3 6.5 7 .9-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7-5.2-5 7-.9z",
+      user: "M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2",
+      disk: "M3 13 6 4h12l3 9v6H3z M3 13h18M6 16h1M10 16h1",
+      folder: "M3 5h7l2 3h9v12H3z",
+      search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
+      sync: "M21 10a9 9 0 0 0-16-4L3 9m0-6v6h6M3 14a9 9 0 0 0 16 4l2-3m0 6v-6h-6",
+      back: "M20 12H4m7-7-7 7 7 7",
+      open: "M14 3h7v7M21 3 10 14M10 5H4v15h15v-6",
+      save: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
+      close: "M5 5l14 14M5 19 19 5",
+      layers: "M2 7 12 2l10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+      image: "M3 4h18v16H3zM3 16l5-5 4 4 4-5 5 6M8 8h1",
+    };
+    const icon = (k, s = 18) =>
+      '<svg width="' +
+      s +
+      '" height="' +
+      s +
+      '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      paths[k] +
+      '"/></svg>';
+    function art(key, url = "") {
+      let seed = 17;
+      for (let c of key) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+      let h = [254, 184, 329, 218, 23, 279, 158, 198][seed % 8],
+        rnd = () =>
+          (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
+        cx = 104 + rnd() * 208,
+        cy = 65 + rnd() * 36,
+        id = "g" + seed;
+      let s =
+        '<svg viewBox="0 0 420 200" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="' +
+        id +
+        '" cx="' +
+        cx / 420 +
+        '" cy="52%" r="70%"><stop stop-color="hsl(' +
+        (h + 37) +
+        ' 94% 76%)"/><stop offset=".47" stop-color="hsl(' +
+        h +
+        ' 60% 41%)"/><stop offset="1" stop-color="#0e1020"/></radialGradient></defs><rect width="420" height="200" fill="url(#' +
+        id +
+        ')"/>';
+      for (let n = 0; n < 65; n++)
+        s +=
+          '<circle cx="' +
+          rnd() * 420 +
+          '" cy="' +
+          rnd() * 132 +
+          '" r="' +
+          (0.2 + rnd() * 0.8) +
+          '" fill="white" opacity=".65"/>';
+      s +=
+        '<g transform="translate(' +
+        cx +
+        " " +
+        cy +
+        ')"><circle r="39" fill="#ffffec" opacity=".88"/><g stroke="white" fill="none" opacity=".48"><circle r="46"/><ellipse rx="101" ry="15" transform="rotate(-23)"/><circle r="72" stroke-dasharray="1 5"/></g></g>';
+      for (let j = 0; j < 5; j++) {
+        let d = "M-10 210";
+        for (let x = -10; x < 450; x += 14 + rnd() * 28)
+          d +=
+            " L" +
+            x +
+            " " +
+            (95 +
+              19 * j +
+              rnd() * 37 -
+              (58 * Math.abs(x - cx)) / 290 +
+              Math.sin(x / 44 + j) * 15);
+        s +=
+          '<path d="' +
+          d +
+          ' L450 210Z" fill="hsl(' +
+          (h - j * 5) +
+          " 46% " +
+          (36 - 7 * j) +
+          '%)" opacity=".88"/>';
+      }
+      return (
+        '<div class="art">' +
+        s +
+        "</svg>" +
+        (url
+          ? '<img loading="lazy" src="' +
+            esc(url) +
+            '" onerror="this.remove()">'
+          : "") +
+        "</div>"
+      );
+    }
+    let D = {},
+      P = [],
+      A = [],
+      mode = "projects",
+      pid = 0,
+      tab = 0,
+      filter = "Рабочие",
+      assetKind = "Библиотека",
+      scope = "all",
+      sort = localStorage.projectSort || "opened",
+      page = 0,
+      scene = "",
+      busy = false,
+      back = "projects",
+      timer,
+      toastTimer,
+      historyList = [],
+      online = localStorage.online === "yes",
+      favorites = JSON.parse(localStorage.favorites || "[]");
+    function toast(t) {
+      $("toast").hidden = false;
+      $("toast").textContent = t;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => ($("toast").hidden = true), 5500);
+    }
+    async function api(path) {
+      const r = await fetch("/" + path, {
+        headers: { "X-Shelf": String(D.when || 0) },
+      }).catch((e) => {
+        throw Error(path.split("/")[0] + " · " + e.message);
+      });
+      let d = await r.json();
+      if (d?.error) throw Error(d.error);
+      return d;
+    }
+    window.onunhandledrejection = (e) => toast(e.reason.message);
+    let pressedOutside = false;
+    function outside(e) {
+      let r = m.getBoundingClientRect();
+      return (
+        e.target === m &&
+        (e.clientX < r.left ||
+          e.clientX > r.right ||
+          e.clientY < r.top ||
+          e.clientY > r.bottom)
+      );
+    }
+    m.addEventListener("pointerdown", (e) => (pressedOutside = outside(e)));
+    m.addEventListener("click", (e) => {
+      if (pressedOutside && outside(e)) m.close();
+      pressedOutside = false;
+    });
+    function dialog(title, body) {
+      stopViewer();
+      m.innerHTML =
+        '<div class="row"><h2 class="space wrap">' +
+        esc(title) +
+        '</h2><button aria-label="Закрыть окно" onclick="m.close()">' +
+        icon("close") +
+        "</button></div>" +
+        body;
+      if (!m.open) m.showModal();
+      m.scrollTop = 0;
+    }
+    function nav(k) {
+      if (k !== "assets") {
+        A = D.quick || {};
+        fetching++;
+        groups.clear();
+        dup = false;
+      }
+      mode = k;
+      page = 0;
+      q.value = "";
+      if (k === "assets") {
+        resetFilters();
+        scope = "all";
+        onlyFav = false;
+        onlyNew = false;
+        baseFilter = catFilter = "";
+        dup = false;
+        assetKind = "Библиотека";
+      }
+      render();
+    }
+    function side() {
+      let links = [
+        ["projects", "grid", "Проекты", P.length],
+        ["avatars", "user", "Аватары", products.filter(isModel).length],
+        ["assets", "box", "Ассеты", products.length],
+        [
+          "fav",
+          "star",
+          "Избранное",
+          P.filter((p) => favorites.includes(p.path)).length +
+            products.filter(isStar).length,
+        ],
+        ["storage", "disk", "Хранилище", ""],
+        ["copies", "save", "Бекапы", ""],
+      ];
+      $("side").innerHTML =
+        '<div class="logo">' +
+        '<img width="34" height="34" src="/logo.png">' +
+        "<span>VRC Shelf</span></div><label>Библиотека</label>" +
+        links
+          .map(
+            ([k, ic, t, n]) =>
+              '<button title="' +
+              t +
+              '" class="' +
+              (mode === k || (mode === "project" && k === "projects")
+                ? "on"
+                : "") +
+              '" onclick="nav(\'' +
+              k +
+              "')\">" +
+              icon(ic) +
+              "<span>" +
+              t +
+              "</span><b>" +
+              n +
+              "</b></button>",
+          )
+          .join("") +
+        '<div class="space"></div><button title="Creator Companion" onclick="api(\'vcc/0\')">' +
+        icon("open") +
+        '<span>Открыть VCC</span></button><button title="Настройки" onclick="settings()">' +
+        icon("image") +
+        '<span>Настройки</span></button><div class="source" style="max-height:105px;overflow:auto"><span class="dot"></span>'+esc(shelfDir)+'<br><small>' +
+        date(D.when) +
+        "</small></div>";
+    }
+    function options(arr, val) {
+      return arr
+        .map(
+          (t) =>
+            "<option " +
+            (t === val ? "selected" : "") +
+            ">" +
+            esc(t) +
+            "</option>",
+        )
+        .join("");
+    }
+    function title(t, desc) {
+      return "<h1>" + esc(t) + "</h1><p>" + esc(desc) + "</p>";
+    }
+    function visibleAvatar(a) {
+      return (
+        localStorage.examples === "yes" ||
+        (!!(a.name || a.localName) &&
+          !/(?:^|\s)(?:tester|test avatar|sample|example|dummy)(?:$|\s)/i.test(
+            a.name || "",
+          ) &&
+          a.scenes.some(
+            (x) =>
+              !/(?:Rexouium_V\d+|_WIP\d*|_Requires_|\b(?:sample|example|demo|tester|testscene)s?\b|[\\/]_?backup|_V\d+_WIP)/i.test(
+                x,
+              ),
+          ))
+      );
+    }
+    function archived(p) {
+      return /\\(old|_Recovery|_Validation|03 - Архив|05 - Тестовые)\\|копия/i.test(
+        p.path,
+      );
+    }
+    function favorite(i) {
+      let path = P[i].path;
+      favorites = favorites.includes(path)
+        ? favorites.filter((x) => x !== path)
+        : favorites.concat(path);
+      localStorage.favorites = JSON.stringify(favorites);
+      render(true);
+    }
+    function projects() {
+      let list = P.map((p, i) => i).filter((i) => {
+        let p = P[i];
+        return (
+          (mode === "fav"
+            ? favorites.includes(p.path)
+            : filter === "Все" ||
+              (filter === "Копии и старые"
+                ? archived(p)
+                : filter === "Миры"
+                  ? p.world ||
+                    p.path.includes("\\Worlds\\") ||
+                    p.path.includes("\\02 - Миры\\")
+                  : !archived(p))) &&
+          match(
+            p.path +
+              " " +
+              (p.knownWorld || "") +
+              " " +
+              p.avatars.map((a) => a.name + " " + a.id).join(" "),
+          )
+        );
+      });
+      sortProjects(list, sort, "projectSort");
+      let liked = products.filter((g) => isStar(g) && match(g.key));
+      let favOrder = localStorage.favOrder || "name";
+      ordered(liked, favOrder, "favOrder");
+      return (
+        (mode === "projects"
+          ? '<div class="tools floatCreate">' +
+            btn("Папка проектов", "api(\'inbox/projects\')", "folder") +
+            btn("Создать проект", "newProject()", "plus", "primary") +
+            "</div>"
+          : "") +
+        title(
+          mode === "fav" ? "Избранное" : "Проекты",
+          mode === "fav"
+            ? "Проектов " + list.length + " · Ассетов " + liked.length
+            : list.length +
+                " из " +
+                P.length +
+                "  ·  " +
+                size(list.reduce((t, i) => t + P[i].bytes, 0)) +
+                " без кэша",
+        ) +
+        '<div class="tools">' +
+        (mode === "fav"
+          ? ""
+          : ["Рабочие", "Миры", "Копии и старые", "Все"]
+              .map(
+                (t) =>
+                  '<button class="' +
+                  (filter === t ? "on" : "") +
+                  '" onclick="filter=this.textContent;page=0;render()">' +
+                  t +
+                  "</button>",
+              )
+              .join("")) +
+        '<div class="space"></div>' +
+        (mode === "fav" && !list.length ? "" : order("projectSort", sort)) +
+        views() +
+        "</div>" +
+        (mode !== "fav"
+          ? showCards(list, projectCard)
+          : !list.length && !liked.length
+            ? empty()
+            : (list.length
+                ? "<h2>Проекты</h2>" + showCards(list, projectCard)
+                : "") +
+              (liked.length
+                ? `<div class="tools"><h2 class="space">Ассеты</h2>${order("favOrder", favOrder)}</div>` +
+                  showCards(liked, productCard, false)
+                : ""))
+      );
+    }
+    function empty() {
+      return '<div class="empty">Здесь пока пусто. Попробуй изменить фильтры.</div>';
+    }
+
+    function openProject(i, t = 0) {
+      packageSelection.clear();
+      queue.clear();
+      prefabCategory = "";
+      duplicatesOnly = false;
+      if (mode !== "project") {
+        back = mode;
+        previous = {
+          query: q.value,
+          page,
+          assetKind,
+          dup,
+          scroll: v.scrollTop,
+          filters: snapshotFilters(),
+        };
+      }
+      disk = null;
+      pkgTab = 0;
+      pkgSource = "";
+      dup = false;
+      assetKind = "Префаб";
+      pid = i;
+      tab = t;
+      scene = "";
+      page = 0;
+      mode = "project";
+      if (t === 2) loadPackages();
+      q.value = "";
+      render();
+    }
+    function avatarRow(i, j, links = "") {
+      let a = P[i].avatars[j],
+        url = imageUrl(i, j);
+      return (
+        '<div class="line"><div class="thumb big">' +
+        (url
+          ? '<img referrerpolicy="no-referrer" crossorigin="anonymous" loading="lazy" src="' +
+            esc(url) +
+            '" onerror="this.remove()">'
+          : icon("user", 28)) +
+        '</div><div class="space"><h3>' +
+        esc(a.name || "Имя недоступно") +
+        (a.version
+          ? ' <span class="pill">VRChat v' + esc(String(a.version)) + "</span>"
+          : "") +
+        "</h3><small>" +
+        esc(a.id) +
+        "</small>" +
+        '<div class="row">' +
+        link("https://vrchat.com/home/avatar/" + a.id, "VRChat") +
+        "" +
+        "</div>" +
+        (a.updated
+          ? "<p>Обновлён " +
+            esc(new Date(a.updated).toLocaleDateString("ru")) +
+            "</p>"
+          : "") +
+        (a.desc && normalized(a.desc) !== normalized(a.name || "")
+          ? "<p>" + esc(a.desc) + "</p>"
+          : "") +
+        (links ||
+          "<p>" +
+            esc(a.scenes.slice(0, 2).join(" · ")) +
+            (a.scenes.length > 2
+              ? `<details><summary>Ещё сцен · ${a.scenes.length - 2}</summary>${a.scenes
+                  .slice(2)
+                  .map((x) => "<p>" + esc(x) + "</p>")
+                  .join("")}</details>`
+              : "") +
+            "</p>") +
+        "</div></div>"
+      );
+    }
+    let dup = false,
+      groups = new Map(),
+      notes = JSON.parse(localStorage.notes || "{}");
+    const keyOf = (i) => lower(base(A[i][0])) + "|" + A[i][2];
+    function annotate(i) {
+      let path = A[i][0];
+      dialog(
+        base(path),
+        "<p>" +
+          esc(path) +
+          '</p><div class="tools"><input style="flex:1" id="note" maxlength="400" placeholder="Описание, теги, совместимые аватары"><button class="primary" id="applyNote">Сохранить</button></div>',
+      );
+      $("note").value = notes[path] || "";
+      $("applyNote").onclick = () => {
+        notes[path] = $("note").value;
+        localStorage.notes = JSON.stringify(notes);
+        buildProducts();
+        render(true);
+        details(i);
+      };
+    }
+    function compareGroup(i) {
+      let group = groups.get(keyOf(i));
+      dialog(
+        base(A[i][0]),
+        '<p>Совпадают имя и размер. Сравнение читает содержимое двух файлов полностью.</p><div class="panel wrap">' +
+          esc(A[i][0]) +
+          "</div>" +
+          group
+            .filter((j) => j !== i)
+            .map(
+              (j) =>
+                '<div class="line"><div class="space">' +
+                esc(A[j][0]) +
+                '</div><button onclick="compareFiles(this,' +
+                i +
+                "," +
+                j +
+                ')">Сравнить</button></div>',
+            )
+            .join(""),
+      );
+    }
+    async function compareFiles(button, i, j) {
+      button.disabled = true;
+      button.textContent = "Чтение…";
+      try {
+        button.textContent = (await api("compare/" + i + "/" + j))
+          ? "Идентичны"
+          : "Различаются";
+      } catch (e) {
+        button.textContent = e.message;
+      }
+    }
+    async function inspect(i) {
+      if (busy) {
+        toast("Дождись завершения сканирования");
+        return;
+      }
+      let [path, k] = A[i];
+      dialog(base(path), "<p>Чтение архива без импорта…</p>");
+      try {
+        let rows = await api((k === "Пакет" ? "archive/" : "inspect/") + i);
+        if (!m.open) return;
+        dialog(
+          base(path),
+          "<p>" +
+            rows.length +
+            " записей" +
+            (k === "Пакет"
+              ? " · превью из пакета, если доступны"
+              : " · до 5 000 строк") +
+            '</p><br><input style="width:100%" id="inside" placeholder="Найти внутри"><div id="contents"></div><div class="tools"><button onclick="api(\'show/' +
+            i +
+            "')\">Показать в папке</button>" +
+            (k === "Пакет"
+              ? '<button class="primary" onclick="choose(' +
+                i +
+                ')">В проект…</button>'
+              : "") +
+            "</div>",
+        );
+        let draw = () => {
+          let found = rows.filter((r) =>
+            lower(typeof r === "string" ? r : r[0]).includes(
+              lower($("inside").value),
+            ),
+          );
+          $("contents").innerHTML =
+            found
+              .slice(0, 200)
+              .map((r) =>
+                typeof r === "string"
+                  ? '<p class="meta">' + esc(r) + "</p>"
+                  : '<div class="line">' +
+                    (r[1]
+                      ? '<div class="thumb"><img loading="lazy" src="/embedded/' +
+                        r[1] +
+                        '"></div>'
+                      : "") +
+                    "<div>" +
+                    esc(r[0]) +
+                    "</div></div>",
+              )
+              .join("") +
+            (found.length > 200
+              ? "<p>Первые 200 из " + found.length + ". Уточни поиск.</p>"
+              : "");
+        };
+        $("inside").oninput = draw;
+        draw();
+      } catch (e) {
+        dialog(base(path), "<p>" + esc(e.message) + "</p>");
+      }
+    }
+    function storage() {
+      let total = P.reduce((n, p) => n + p.bytes, 0);
+      return (
+        title(
+          "Хранилище",
+          size(total) +
+            " в проектах без кэша · размер файлов на диске до сжатия",
+        ) +
+        '<div class="panel summaryStats"><div><b>' +
+        P.length +
+        "</b><p>Проектов</p></div><div><b>" +
+        num(P.reduce((n, p) => n + p.files, 0)) +
+        "</b><p>Файлов</p></div><div><b>" +
+        num(P.reduce((n, p) => n + p.prefabs, 0)) +
+        "</b><p>Префабов в Assets</p></div><div><b>" +
+        size(products.reduce((n, g) => n + g.bytes, 0)) +
+        "</b><p>Библиотека пакетов</p></div></div>" +
+        P.map((p, i) => i)
+          .filter((i) => match(P[i].path))
+          .sort((i, j) => P[j].bytes - P[i].bytes)
+          .map((i) => {
+            let p = P[i];
+            return (
+              '<div class="line"><div class="thumb">' +
+              (coverUrl(i)
+                ? '<img loading="lazy" src="' + esc(coverUrl(i)) + '">'
+                : icon("disk")) +
+              '</div><div class="space cut"><h3>' +
+              esc(p.name) +
+              '</h3><p class="cut">' +
+              esc(p.path) +
+              '</p><div class="bar"><i style="width:' +
+              (100 * p.bytes) / total +
+              '%"></i></div></div><small>' +
+              size(p.bytes) +
+              '</small><button onclick="openProject(' +
+              i +
+              ',3)">Показать файлы</button></div>'
+            );
+          })
+          .join("")
+      );
+    }
+    function project() {
+      let p = P[pid],
+        i = pid,
+        body = "",
+        scenes = [
+          ...new Set(p.avatars.filter(visibleAvatar).flatMap((a) => a.scenes)),
+        ].sort();
+      if (tab === 0)
+        body =
+          '<div class="row"><h2 class="space">Аватары проекта</h2><select id="scene" onchange="scene=this.selectedIndex?this.value:\'\';render()">' +
+          options(["Сцены и префабы", ...scenes], scene) +
+          `</select></div><label class="shelfSwitch"><input type="checkbox" ${localStorage.examples === "yes" ? "checked" : ""} onchange="localStorage.examples=this.checked?&quot;yes&quot;:&quot;no&quot;;scene=&quot;&quot;;render()">Показать тестовые и без имени</label>` +
+          (p.avatars
+            .map((a, j) => j)
+            .filter(
+              (j) =>
+                visibleAvatar(p.avatars[j]) &&
+                (!scene || p.avatars[j].scenes.includes(scene)) &&
+                match(JSON.stringify(p.avatars[j])),
+            )
+            .sort(
+              (a, b) =>
+                Number(!!p.avatars[b].name) - Number(!!p.avatars[a].name),
+            )
+            .map((j) => avatarRow(i, j))
+            .join("") || "<p>Подходящих ID нет.</p>");
+      if (tab === 0 && p.world)
+        body =
+          '<div class="panel row"><h2 class="space">' +
+          esc(p.knownWorld || p.world.id) +
+          "</h2>" +
+          link("https://vrchat.com/home/world/" + p.world.id, "Мир в VRChat") +
+          "</div>" +
+          body;
+      if (tab === 0 && p.report)
+        body =
+          '<div class="panel"><h3>Снимок Unity · ' +
+          esc(p.report.scene) +
+          "</h3>" +
+          p.report.avatars
+            .map(
+              (a) =>
+                "<details><summary>" +
+                esc(a.name) +
+                " · " +
+                a.prefabs.length +
+                " префабов</summary>" +
+                a.prefabs.map((f) => "<p>" + esc(f) + "</p>").join("") +
+                "</details>",
+            )
+            .join("") +
+          "</div>" +
+          body;
+      if (tab === 1) {
+        let linked = new Set(p.linked),
+          unused = new Set(p.audit?.unused);
+        let l = (p.prefabIds || []).filter(
+          (j) =>
+            A[j] &&
+            match(
+              A[j][0] +
+                " " +
+                describePrefab(j).key +
+                " " +
+                describePrefab(j).cat,
+            ) &&
+            (assetKind === "unused"
+              ? p.audit
+                ? unused.has(j)
+                : !linked.has(j)
+              : assetKind !== "linked" ||
+                (p.audit ? p.audit.used.includes(j) : linked.has(j))),
+        );
+        body =
+          `<div class="tools usageTabs">${btn("Все префабы", "prefabFilter('Префаб')", "box", assetKind === "Префаб" && !duplicatesOnly ? "on" : "")}${btn("На сценах", "prefabFilter('linked',this)", "layers", assetKind === "linked" ? "on" : "")}${btn("Не используются", "prefabFilter('unused',this)", "search", assetKind === "unused" ? "on" : "")}${btn("Точные дубли", "prefabFilter('duplicates')", "file", duplicatesOnly ? "on" : "")}</div>${assetKind === "unused" ? "<p>Нет ссылок из сцен и других префабов. Возможна загрузка из кода и других ресурсов. " + (p.audit?.errors ? "Не прочитано файлов · " + p.audit.errors : "") + "</p>" : ""}` +
+          prefabView(p, l);
+      }
+      if (tab === 2) body = packageUI(p, i);
+      if (tab === 3)
+        body =
+          diskUI(i) +
+          '<details class="diskSummary"><summary>Распределение по типам и папкам</summary>' +
+          breakdown(p) +
+          "</details>";
+      if (tab === 5) body = assets();
+      if (tab === 4) {
+        body = `<div class="backupOps"><div class="space"><b>Бекап проекта</b><p>Повторные версии сохраняют только отличия · ${size(["Assets", "Packages", "ProjectSettings"].reduce((t, k) => t + (p.sizes[k] || 0), 0))} до сжатия</p></div>${btn("Сохранить версию", "backup(" + i + ")", "save", "primary")}${btn("Полный ZIP", "backup(" + i + ",true)", "box")}</div><div id="hist">Проверяю…</div>`;
+        api("history/" + i).then((h) => {
+          if ($("hist") && pid === i) {
+            $("hist").innerHTML = hist(i, h);
+            historySummary(i, h);
+          }
+        });
+      }
+      return (
+        projectHead(i) +
+        '<div class="tabs">' +
+        [
+          "Аватары · " + p.avatars.filter(visibleAvatar).length,
+          "Префабы · " + p.prefabs,
+          "Пакеты · " + packageIds(p).length,
+          "Размер",
+          icon("history", 15) + " История",
+          icon("plus", 15) + " Добавить ассет",
+        ]
+          .map(
+            (t, j) =>
+              '<button class="' +
+              (tab === j ? "on" : "") +
+              '" onclick="tab=' +
+              j +
+              ";page=0;assetKind='Префаб';q.value='';duplicatesOnly=false;if(tab===5)resetFilters();if(tab===2)loadPackages();render()\">" +
+              t +
+              "</button>",
+          )
+          .join("") +
+        "</div>" +
+        (tab === 0 ? modelPanel(p) : "") +
+        (tab === 2 && p.shader?.version
+          ? '<div class="panel row shaderLine"><b>' +
+            esc(p.shader.displayName) +
+            '</b><span class="pill">' +
+            esc(p.shader.version) +
+            '</span><span class="space">Assets/_PoiyomiShaders</span>' +
+            btn("Версии в библиотеке", "showShader()", "layers") +
+            "</div>"
+          : "") +
+        body
+      );
+    }
+    function sortProjects(list, field, key) {
+      const factor = direction(key);
+      return list.sort((i, j) => {
+        const a = P[i],
+          b = P[j];
+        if (key === "backupSort" && (field === "size" || field === "date")) {
+          const value = (p) => {
+            const h = versionsByProject[p.path] || [];
+            return field === "date"
+              ? h[0]?.[0] || 0
+              : h.reduce((n, x) => n + x[1], 0);
+          };
+          return factor * (value(b) - value(a)) || coll.compare(a.name, b.name);
+        }
+        const opened =
+          field === "opened"
+            ? Number(b.open) - Number(a.open) ||
+              factor * ((b.opened || 0) - (a.opened || 0))
+            : 0;
+        return (
+          opened ||
+          factor *
+            (field === "size"
+              ? b.bytes - a.bytes
+              : field === "date"
+                ? (b.newest || 0) - (a.newest || 0)
+                : field === "name"
+                  ? coll.compare(a.name, b.name)
+                  : 0) ||
+          coll.compare(a.name, b.name)
+        );
+      });
+    }
+    function copies() {
+      const field = localStorage.backupSort || "opened";
+      const list = P.map((p, i) => i).filter((i) => match(P[i].path));
+      sortProjects(list, field, "backupSort");
+      return (
+        btn(
+          autoPrefs.enabled
+            ? "Автобекап · " + autoPrefs.minutes + " мин"
+            : "Автобекап выключен",
+          "settings()",
+          "gear",
+          "floatCreate",
+        ) +
+        title(
+          "Бекапы",
+          "Выбери проект для создания или восстановления версии",
+        ) +
+        '<div class="tools">' +
+        order("backupSort", field) +
+        '<div class="space"></div>' +
+        views() +
+        "</div>" +
+        showCards(list, (i) => {
+          let p = P[i];
+          return item(
+            p.name,
+            coverUrl(i),
+            "save",
+            p.open ? "Открыт в Unity" : projectBase(p) || "Unity",
+            p.path,
+            backupInfo(p),
+            btn("Бекап", "backup(" + i + ")", "plus", "add") +
+              btn("История", "openProject(" + i + ",4)", "clock"),
+            "openProject(" + i + ",4)",
+          );
+        })
+      );
+    }
+    let customPath = "";
+    $("cover").onchange = async (e) => {
+      let f = e.target.files[0];
+      if (!f) return;
+      let target = customPath,
+        img = await createImageBitmap(f),
+        c = document.createElement("canvas");
+      c.width = 640;
+      c.height = 340;
+      let s = Math.max(640 / img.width, 340 / img.height);
+      c.getContext("2d").drawImage(
+        img,
+        (640 - img.width * s) / 2,
+        (340 - img.height * s) / 2,
+        img.width * s,
+        img.height * s,
+      );
+      try {
+        localStorage["cover:" + target] = c.toDataURL("image/jpeg", 0.84);
+      } catch {
+        toast("Недостаточно места в профиле для обложки");
+      }
+      img.close();
+      e.target.value = "";
+      if (m.open) m.close();
+      render(true);
+    };
+    let fetching = 0;
+    function render(keep = false) {
+      if (
+        mode === "assets" &&
+        assetKind !== "Библиотека" &&
+        !Array.isArray(A) &&
+        D.total
+      ) {
+        v.innerHTML = "<p>Читаю каталог…</p>";
+        let generation = ++fetching;
+        api("items").then((items) => {
+          if (generation === fetching) {
+            A = items;
+            render();
+          }
+        });
+        return;
+      }
+      let y = v.scrollTop;
+      side();
+      q.placeholder =
+        mode === "fav"
+          ? "Поиск по избранному…"
+          : mode === "assets" || mode === "avatars"
+            ? "Название, описание, автор или версия…"
+            : mode === "project"
+              ? tab === 5
+                ? "Поиск по названию, автору и описанию…"
+                : "Поиск по текущей вкладке"
+              : "Поиск по проектам и аватарам…";
+      v.innerHTML = {
+        projects,
+        fav: projects,
+        project,
+        assets,
+        storage,
+        avatars: avatarList,
+        copies,
+      }[mode]();
+      v.scrollTop = keep ? y : 0;
+    }
+    q.oninput = () => {
+      page = 0;
+      clearTimeout(timer);
+      timer = setTimeout(() => render(), 170);
+    };
+    document.onkeydown = (e) => {
+      if (!m.open && e.altKey && e.key === "ArrowLeft" && mode === "project") {
+        e.preventDefault();
+        goBack();
+        return;
+      }
+      if (!m.open && e.ctrlKey && lower(e.key) === "k") {
+        e.preventDefault();
+        q.focus();
+        q.select();
+      }
+      if (e.key === "Escape" && !m.open) {
+        if (q.value) {
+          q.value = "";
+          page = 0;
+          render();
+        } else if (mode === "project") goBack();
+      }
+    };
+    async function load() {
+      let d = await api("data");
+      if (!d?.projects) return;
+      fetching++;
+      let path = P[pid]?.path;
+      const currentStage = $("stage"),
+        card = m.querySelector(".assetSheet")?.dataset.path,
+        slide = m.querySelector(".frame small")?.textContent;
+      let restoreCard = -1;
+      const picker =
+        m.open && $("targetRows")
+          ? {
+              file: A[picking.i][0],
+              op: $("operation").value,
+              paths: new Set([...picking.selected].map((i) => P[i].path)),
+              filter: $("projectFilter").value,
+              query: $("projectQuery").value,
+            }
+          : null;
+      if (m.open) {
+        const path = card || currentStage?.dataset.path;
+        let next =
+          path &&
+          Object.keys(d.quick || {}).find((k) => d.quick[k][0] === path);
+        if ($("diffWait")) {
+          /* Keep the pending comparison across a scan. */
+        } else if (m.querySelector(".preferences") || $("inboxLog")) {
+        } else if (next === undefined) m.close();
+        else if (card) restoreCard = +next;
+        else currentStage.dataset.asset = next;
+      }
+      if (
+        d.projects[pid]?.path !== path ||
+        JSON.stringify(P[pid]?.packages) !==
+          JSON.stringify(d.projects[pid]?.packages)
+      ) {
+        queue.clear();
+        packageSelection.clear();
+      }
+      D = d;
+      P = d.projects;
+      readVersions().catch(() => {});
+      applySessions(lastSessions, false);
+      A = D.quick || {};
+      await extra();
+      try {
+        repo = await api("listing");
+      } catch (e) {
+        toast(e.message);
+      }
+      A = D.quick || {};
+      pid = Math.max(
+        0,
+        P.findIndex((p) => p.path === path),
+      );
+      render(true);
+      if (picker && !m.open) {
+        let key = Object.keys(A).find((k) => A[k][0] === picker.file);
+        if (key !== undefined) {
+          choose(+key, picker.op);
+          picking.selected = new Set(
+            picking.targets
+              .filter((x) => picker.paths.has(x.p.path))
+              .map((x) => x.j),
+          );
+          $("projectFilter").value = picker.filter;
+          $("projectQuery").value = picker.query;
+          pickMode();
+        }
+      }
+      if (
+        restoreCard >= 0 &&
+        m.open &&
+        m.querySelector(".assetSheet")?.dataset.path === card
+      ) {
+        details(restoreCard);
+        let pos = parseInt(slide) - 1;
+        if (pos > 0 && pos < m.querySelectorAll(".reel button").length)
+          slideArt(0, pos);
+      }
+    }
+    async function scan() {
+      if (busy) return;
+      busy = true;
+      $("refresh").disabled = true;
+      let el = $("progress");
+      el.hidden = false;
+      el.innerHTML =
+        '<span id="status">Ищу проекты и ассеты…</span> <button onclick="api(\'cancel\')">Остановить</button>';
+      let interval = setInterval(async () => {
+        let [n, p] = await api("status");
+        if ($("status"))
+          $("status").textContent = num(n) + " файлов · " + p + " проектов ";
+      }, 650);
+      try {
+        await api("scan");
+        await load();
+        toast("Индекс обновлён · " + P.length + " проектов");
+        syncMedia().catch((e) => toast(e.message));
+        return true;
+      } catch (e) {
+        toast(e.message);
+        if (!P.length) v.textContent = e.message;
+      } finally {
+        clearInterval(interval);
+        busy = false;
+        el.hidden = true;
+        $("refresh").disabled = false;
+      }
+    }
+    /*LIBRARY*/
+    /*VIEWS*/
+    /*FEATURES*/
+    /*WORKSPACE*/
+    /*DESK*/
+    let lastSessions = null,
+      checkingSessions = false;
+    function applySessions(active, notify) {
+      if (!active) return;
+      let changes = [];
+      for (let p of P) {
+        let key = p.path.toLowerCase(),
+          stamp = active[key];
+        if (!!p.open !== !!stamp || (stamp && stamp !== p.opened))
+          changes.push(
+            p.name + (stamp ? " · открыт в Unity" : " · Unity закрыта"),
+          );
+        p.open = !!stamp;
+        let saved = Number(localStorage["lastOpen:" + key]) || 0;
+        if (stamp && saved !== stamp) localStorage["lastOpen:" + key] = stamp;
+        if (stamp || saved > (p.opened || 0)) {
+          p.opened = stamp || saved;
+          p.estimate = false;
+        }
+      }
+      if (changes.length && notify) {
+        if (
+          ["projects", "project", "avatars", "fav", "copies"].includes(mode)
+        ) {
+          const openFolders = [
+            ...document.querySelectorAll(".prefabGroup[open] summary b"),
+          ].map((b) => b.textContent);
+          render(true);
+          for (let b of document.querySelectorAll(".prefabGroup summary b"))
+            if (openFolders.includes(b.textContent))
+              b.closest("details").open = true;
+        }
+        if ($("targetRows")) drawTargets();
+        toast(changes.join("  •  "));
+      }
+    }
+    async function checkSessions() {
+      if (checkingSessions || document.hidden) return;
+      checkingSessions = true;
+      try {
+        let next = await api("editors");
+        if (next) {
+          applySessions(next, lastSessions !== null);
+          if (!lastSessions && P.length) render(true);
+          lastSessions = next;
+        }
+      } catch {
+      } finally {
+        checkingSessions = false;
+      }
+    }
+    setInterval(checkSessions, 1500);
+    window.addEventListener("focus", checkSessions);
+    document.addEventListener("visibilitychange", checkSessions);
+    checkSessions();
+    setInterval(pollInbox, 6000);
+    pollInbox();
+    $("search").insertAdjacentHTML("afterbegin", icon("search", 21));
+    $("refresh").innerHTML = icon("sync") + "Обновить";
+    load()
+      .then(() => {
+        if (!P.length || Date.now() / 1000 - D.when > 300) return scan();
+        syncMedia().catch((e) => toast(e.message));
+      })
+      .catch((e) => {
+        v.textContent = e.message;
+      });
+  </script>
+</html>
