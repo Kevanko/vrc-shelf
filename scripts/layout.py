@@ -15,7 +15,7 @@ MANAGED = ROOT / "VRC Shelf"
 
 def safe_name(name):
     name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", name).strip(" .")
-    return name if name and not os.path.isreserved(name) else "Common"
+    return name if name and not getattr(os.path,"isreserved",lambda s:False)(name) else "Common"
 
 
 def movable_project(p, recorded):
@@ -25,7 +25,7 @@ def movable_project(p, recorded):
         return False
     if any((parent/".git").exists() for parent in p.parents if parent.is_relative_to(ROOT)):
         return False
-    if any(f.name.casefold().startswith(p.name.casefold()+"-") for f in (MANAGED/"Backups").iterdir()):
+    if any(f.name.casefold().startswith(p.name.casefold()+"-") for f in Path(os.environ.get("SHELF_BACKUPS",MANAGED/"Backups")).iterdir()):
         return False
     version = p/"ProjectSettings/ProjectVersion.txt"
     if not version.is_file() or version.resolve()!=version:
@@ -33,28 +33,33 @@ def movable_project(p, recorded):
     return "project:"+sha(version)
 
 
-def plan():
+def plan(external_only=False):
+    from sources import active
+    extra=active()
+    def include(p):
+        return (not external_only and p.is_relative_to(ROOT)) or any(p.is_relative_to(d) for d in extra)
+
     with (HOME / "index.json").open("rb") as stream:
         info = json.loads(stream.readline().split(b',"items":[', 1)[0] + b'}')["info"]
     rows = []
     for project in info["projects"]:
         p = Path(project["path"])
-        if not p.is_relative_to(ROOT) or p.is_relative_to(MANAGED) or p.resolve()!=p:
+        if not include(p) or p.is_relative_to(MANAGED) or p.resolve()!=p:
             continue
         if not (p / "ProjectSettings/ProjectVersion.txt").is_file():
             continue
-        hints = str(p.relative_to(ROOT)) + " " + str(project.get("dragon","")) + " " + str(project.get("baseDirs",""))
+        hints = str(p.name) + " " + str(project.get("dragon","")) + " " + str(project.get("baseDirs",""))
         bases = [b for b, pattern in BASES.items() if re.search(pattern,hints.lower())]
         model = bases[0] if len(bases)==1 else "Без категории"
         group = Path("Projects") / ("02 - Миры" if project.get("world") else "01 - Аватары")
         if not project.get("world"):
             group /= safe_name(model)
-        rows.append((p, group, movable_project(p, project) or None))
+        rows.append((p, group, (movable_project(p, project) or None) if p.is_relative_to(ROOT) else None))
     for name, row in load(HOME / "catalog.json").items():
         p = Path(name)
         if p.suffix.lower() not in (".unitypackage",".zip",".rar",".7z"):
             continue
-        if not p.is_relative_to(ROOT) or p.is_relative_to(MANAGED) or not p.is_file() or p.resolve()!=p:
+        if not include(p) or p.is_relative_to(MANAGED) or not p.is_file() or p.resolve()!=p:
             continue
         if any((d / "ProjectSettings/ProjectVersion.txt").exists() for d in p.parents):
             continue
@@ -62,7 +67,7 @@ def plan():
         model = bases[0] if len(bases)==1 else "Multi-base" if bases else "Common"
         group = Path("Assets") / safe_name(model) / safe_name(row["category"])
         # Never split kits, archives, project files or subfolders.
-        movable = p.suffix.lower()==".unitypackage" and not row.get("broken") and not row.get("bundle") and (p.parent==ROOT or all(x.suffix.lower() in (".unitypackage",".ini",".lnk") and x.is_file() for x in p.parent.iterdir())) and not Path(name+".meta").exists()
+        movable = p.is_relative_to(ROOT) and p.suffix.lower()==".unitypackage" and not row.get("broken") and not row.get("bundle") and (p.parent==ROOT or all(x.suffix.lower() in (".unitypackage",".ini",".lnk") and x.is_file() for x in p.parent.iterdir())) and not Path(name+".meta").exists()
         rows.append((p,group,row["sha"] if movable else None))
     # Standalone source files and prefabs are represented by shortcuts only.
     indexed={p for p,_,_ in rows}
@@ -73,7 +78,7 @@ def plan():
                 continue
             item=json.loads(line.rstrip(b",\r\n"))
             p=Path(item[0])
-            if item[3] is not None or p in indexed or not p.is_relative_to(ROOT) or p.is_relative_to(MANAGED):
+            if item[3] is not None or p in indexed or not include(p) or p.is_relative_to(MANAGED):
                 continue
             if p.suffix.lower() not in (".fbx",".blend",".spp",".psd",".vrm",".prefab") or not p.is_file() or p.resolve()!=p:
                 continue
@@ -91,6 +96,10 @@ def plan():
 
 def links(pairs):
     if not pairs:
+        return
+    if os.name=="posix":
+        for source,name in pairs:
+            Path(name).symlink_to(source)
         return
     # Paths are always data, never interpolated into the command.
     command = """
@@ -112,20 +121,19 @@ foreach($pair in (Get-Content -LiteralPath $env:SHELF_LINKS -Raw -Encoding UTF8 
 
 
 def run(mode):
-    if mode=="choose":
-        from setup_library import CONFIG
-        (CONFIG/"choose").touch()
-        return True
+    if mode=="external":
+        from sources import active
+        if not active():return dict(moved=0,links=0)
     if mode=="location":
         os.startfile(MANAGED)
         return True
-    rows = plan()
+    rows = plan(mode=="external")
     signature = hashlib.sha256(repr(rows).encode()).hexdigest()
     if mode=="layout":
         save(HOME/"preview.json",signature)
         return dict(projects=sum(group.parts[0]=="Projects" for _,group,_ in rows),
                     count=len(rows), moves=[[str(p.relative_to(ROOT)),str(group)] for p,group,h in rows if h])
-    if mode not in ("links","relocate") or load(HOME/"preview.json")!=signature:
+    if mode!="external" and (mode not in ("links","relocate") or load(HOME/"preview.json")!=signature):
         raise ValueError("Список изменился. Открой предварительный просмотр ещё раз.")
     pairs = []
     owned = load(HOME/"shortcuts.json")
@@ -137,7 +145,7 @@ def run(mode):
             raise ValueError("Проверь служебные папки библиотеки.")
         dest = folder/p.name
         is_project=group.parts[0]=="Projects"
-        if mode=="relocate" and digest and not dest.exists() and dest.resolve()==dest:
+        if mode=="relocate" and os.name=="nt" and p.is_relative_to(ROOT) and digest and not dest.exists() and dest.resolve()==dest:
             if p.resolve()!=p or (movable_project(p,{}) if is_project else sha(p))!=digest:
                 raise ValueError("Исходник изменился. Обнови список.")
             folder.mkdir(parents=True,exist_ok=True)
@@ -159,12 +167,14 @@ def run(mode):
             raise ValueError("Проверь папку ярлыков.")
         linkdir.mkdir(parents=True,exist_ok=True)
         suffix = hashlib.sha256(str(p).encode()).hexdigest()[:8]
-        link = linkdir / (p.name[:100]+" · "+suffix+".lnk")
+        link = linkdir / (p.name[:100]+" · "+suffix+(".lnk" if os.name=="nt" else ""))
         if not link.exists() and not link.is_symlink():
             pairs.append([str(p),str(link)])
     links(pairs)
     for original,target in pairs:
-        if Path(target).is_file():
+        if os.name=="posix" and Path(target).is_symlink():
+            owned[original]=[target,"link"]
+        elif Path(target).is_file():
             owned[original]=[target,sha(Path(target))]
     save(HOME/"shortcuts.json",owned)
-    return dict(moved=moved,links=sum(Path(b).is_file() for a,b in pairs))
+    return dict(moved=moved,links=sum(Path(b).exists() for a,b in pairs))

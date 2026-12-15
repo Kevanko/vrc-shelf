@@ -1065,3 +1065,51 @@ body .row.batch {
 .source {
   overflow-wrap: anywhere;
 }
+
+.driveLine {
+  padding: 16px 0;
+  border-bottom: 1px solid #252936;
+}
+.driveLine b {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.driveBar {
+  height: 7px;
+  display: flex;
+  background: #252936;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 13px 0;
+}
+.driveLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: #c1cada;
+  font-size: 12px;
+}
+.driveLegend span:before {
+  display: inline-block;
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.driveBar i:first-child,
+.driveLegend span:first-child:before {
+  background: #a795ff;
+}
+.driveBar i:nth-child(2),
+.driveLegend span:nth-child(2):before {
+  background: #6bd5c3;
+}
+.driveBar i:last-child,
+.driveLegend span:last-child:before {
+  background: #efb76d;
+}
+#diskSummary .tools {
+  margin: 16px 0;
+}

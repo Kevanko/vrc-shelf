@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import sys
 
-CONFIG = Path(os.environ["LOCALAPPDATA"]) / "VRCShelfPortable"
+CONFIG = Path(os.environ.get("LOCALAPPDATA",Path.home()/".config")) / "VRCShelfPortable"
 ICONS = {"Projects": 3, "Assets": 4, "Backups": 46, "Import": 43, "Trash": 31}
 
 
@@ -27,7 +27,7 @@ def prepare(root):
     if managed.exists() and not marker.exists() and any(managed.iterdir()):
         raise ValueError("В этой папке имя VRC Shelf уже занято. Переименуй её или выбери другую.")
     for p in [managed, marker, *(managed / name for name in ICONS)]:
-        if p.resolve() != p or p.is_symlink() or p.is_junction() or (p / "ProjectSettings/ProjectVersion.txt").is_file():
+        if p.resolve() != p or p.is_symlink() or getattr(p,"is_junction",lambda: False)() or (p / "ProjectSettings/ProjectVersion.txt").is_file():
             raise ValueError("Проверь ссылки и проекты в служебных папках.")
     managed.mkdir(exist_ok=True)
     if not marker.exists():
@@ -41,6 +41,7 @@ def prepare(root):
                 raise ValueError(str(folder))
             continue
         folder.mkdir()
+        if os.name!="nt":continue
         ini = folder / "desktop.ini"
         ini.write_text(f"[.ShellClassInfo]\r\nIconResource=%SystemRoot%\\System32\\shell32.dll,{icon}\r\n", encoding="utf-16",newline="")
         ctypes.windll.kernel32.SetFileAttributesW(str(ini), 6)
@@ -58,6 +59,11 @@ def main():
     app.attributes("-topmost", True)
     config = CONFIG / "root.txt"
     path = config.read_text("utf8") if config.is_file() and "--choose" not in sys.argv and not (CONFIG/"choose").exists() else ""
+    if not path and not config.exists():
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        from welcome import select
+        path=select(app)
+        if not path:sys.exit(2)
     while True:
         if not path:
             path = filedialog.askdirectory(parent=app, mustexist=True, title="VRC Shelf · Общая папка для проектов и ассетов")
@@ -71,7 +77,14 @@ def main():
                 tmp.write_text(str(root), encoding="utf8")
                 tmp.replace(config)
             (CONFIG/"choose").unlink(missing_ok=True)
-            print(json.dumps([str(root), str(cache)]))
+            backups=root/"VRC Shelf/Backups"
+            legacy=CONFIG/"legacy.json"
+            if legacy.is_file():
+                cfg=json.loads(legacy.read_text("utf-8-sig"))
+                if Path(cfg["root"])==root:
+                    cache=Path(os.environ["LOCALAPPDATA"])/"VRCShelf"
+                    backups=Path(cfg["backups"])
+            print(json.dumps([str(root), str(cache),str(backups)]))
             return
         except (OSError, ValueError) as error:
             messagebox.showerror("VRC Shelf",str(error),parent=app)

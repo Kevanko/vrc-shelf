@@ -311,7 +311,12 @@ impl Scanner<'_> {
                 ) {
                     continue;
                 }
-                if p == managed().join("Import")
+                if (dir.join(".library").is_file()
+                    && matches!(
+                        name.to_ascii_lowercase().as_str(),
+                        "backups" | "trash" | "import"
+                    ))
+                    || p == managed().join("Import")
                     || p == managed().join("Backups")
                     || p == managed().join("Trash")
                     || name.starts_with(".creating-")
@@ -579,6 +584,38 @@ pub fn scan(root: &Path, app: &App) -> Value {
         app,
     };
     s.visit(root, None, 0);
+    if !cfg!(test) {
+        let mut scanned = vec![root.to_owned()];
+        for item in read(&home().join("sources.json"))
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            let Some(name) = item.as_str() else { continue };
+            let extra = Path::new(name);
+            if !extra.is_absolute()
+                || extra.parent().is_none()
+                || !extra.is_dir()
+                || extra
+                    .components()
+                    .any(|c| matches!(c, std::path::Component::ParentDir))
+                || scanned
+                    .iter()
+                    .any(|p| extra.starts_with(p) || p.starts_with(extra))
+            {
+                continue;
+            }
+            use std::os::windows::fs::MetadataExt;
+            if extra
+                .ancestors()
+                .any(|p| fs::symlink_metadata(p).map_or(true, |m| m.file_attributes() & 0x400 != 0))
+            {
+                continue;
+            }
+            s.visit(extra, None, 0);
+            scanned.push(extra.to_owned());
+        }
+    }
     if !cfg!(test) {
         sessions(&mut s.projects);
         if !app.cancel.load(Ordering::Relaxed) && !s.projects.is_empty() {

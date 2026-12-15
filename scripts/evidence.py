@@ -6,7 +6,7 @@ from media import HOME,load,save
 patterns={'Rexouium':r'rexouium|\brex\b|magpierex','Novabeast':r'nova[ _-]?beast|\bnova\b','Nardoragon':r'nardo(?:ragon)?','Winterpaw':'winterpaw','Delphy':'delphy','Naali':'naali','Mayu':r'\bmayu\b','Bennett':'bennett','Biscotti':'biscotti','Nanami':'nanami','Canis':r'\bcanis\b','Usagi':r'\busagi\b','Druffle':'druffle'}
 def check(p):
     roots=collections.Counter();names=[];urls=set();hits=collections.Counter();count=0
-    with tarfile.open(p,'r:*',stream=True) as ar:
+    with tarfile.open(p,'r:*',**({'stream':True} if sys.version_info>=(3,13) else {})) as ar:
         for i,m in enumerate(ar):
             if i>180000 or m.offset>7*1024**3:break
             if not m.isfile():continue

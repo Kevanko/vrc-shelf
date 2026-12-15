@@ -43,6 +43,69 @@ class LayoutTests(unittest.TestCase):
         (self.cache/"index.json").write_text(json.dumps(index)[:-1]+',"items":[\n]}',encoding="utf8")
         layout.save(self.cache/"catalog.json",{str(self.pack):{"sha":library.sha(self.pack),"category":"02 - Clothing"}})
 
+    def test_merge(self):
+        import drives,sources
+        target=self.base/"disk"
+        target.mkdir()
+        with patch.multiple(drives,ROOT=self.root,MANAGED=self.managed,HOME=self.cache),patch.multiple(sources,ROOT=self.root,HOME=self.cache,PATH=self.cache/"sources.json"):
+            # Test fixtures live within the source checkout. Ignore only its outer Git marker.
+            exists=Path.exists
+            outer=Path.cwd()/".git"
+            with patch.object(Path,"exists",lambda p: p!=outer and exists(p)):
+                self.check_merge(drives,target)
+
+    def check_merge(self,drives,target):
+            plan=drives.preview(target)
+            self.assertEqual(len(plan["items"]),2)
+            self.assertEqual(drives.apply(),2)
+            for row in plan["items"]:
+                self.assertTrue(Path(row["dst"]).exists())
+                self.assertFalse(Path(row["src"]).exists())
+
+    def test_verified_cross_volume_copy_and_conflict(self):
+        import drives
+        target=self.base/"out"/"Sample"
+        asset=self.project/"Assets/file.txt"
+        asset.write_bytes(b"demo")
+        before=drives.inventory(self.project)
+        asset.write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            drives.transfer(self.project,target,before,True)
+        self.assertTrue(asset.exists())
+        drives.transfer(self.project,target,drives.inventory(self.project),True)
+        self.assertFalse(self.project.exists())
+        self.assertEqual((target/"Assets/file.txt").read_bytes(),b"changed")
+        with self.assertRaises(ValueError):
+            drives.transfer(self.pack,target,drives.inventory(self.pack),True)
+        self.assertTrue(self.pack.exists())
+
+    def test_external_only_links_and_detach(self):
+        import sources
+        external=self.base/"Other drive"
+        external.mkdir()
+        pkg=external/"Test.unitypackage"
+        pkg.write_bytes(b"external")
+        project=external/"Sample"
+        (project/"ProjectSettings").mkdir(parents=True)
+        (project/"ProjectSettings/ProjectVersion.txt").touch()
+        (project/"Assets").mkdir()
+        layout.save(self.cache/"catalog.json",{str(pkg):dict(category="03 - Hair",sha=library.sha(pkg))})
+        data={"info":{"projects":[{"path":str(project)}]}}
+        (self.cache/"index.json").write_text(json.dumps(data)[:-1]+',"items":[\n]}',encoding="utf8")
+        with patch.multiple(sources,ROOT=self.root,HOME=self.cache,PATH=self.cache/"sources.json"):
+            sources.add(external)
+            with self.assertRaises(ValueError):
+                sources.add(project)
+            self.assertIn(pkg,list(library.candidates()))
+            self.assertEqual(layout.run("layout")["moves"],[])
+            self.assertEqual(layout.run("external")["links"],2)
+            self.assertEqual(layout.run("relocate")["moved"],0)
+            sources.detach(sources.identifier(external))
+            self.assertFalse(list(self.managed.rglob("*.lnk")))
+            self.assertEqual(pkg.read_bytes(),b"external")
+            self.assertTrue(project.is_dir())
+            self.assertNotIn(pkg,list(library.candidates()))
+
     def test_links_then_move(self):
         self.assertEqual(len(layout.run("layout")["moves"]),2)
         self.assertEqual(layout.run("links")["links"],2)

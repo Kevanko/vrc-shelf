@@ -8,11 +8,11 @@ def inventory(root,empty=None):
         pending=[root/part]
         while pending:
             d=pending.pop()
-            if d.is_symlink() or d.is_junction():raise ValueError('Недопустимая ссылка '+str(d))
+            if d.is_symlink() or getattr(d,"is_junction",lambda:False)():raise ValueError('Недопустимая ссылка '+str(d))
             count=0
             with os.scandir(d) as entries:
                 for e in entries:
-                    if e.is_symlink() or e.is_junction():raise ValueError('Ссылка '+e.path)
+                    if e.is_symlink() or getattr(e,"is_junction",lambda:False)():raise ValueError('Ссылка '+e.path)
                     count+=1
                     if e.is_dir():pending.append(Path(e.path));continue
                     if e.name.lower().endswith(('.tmp','.temp')) or e.name.startswith('~$') or e.name.lower()=='thumbs.db':continue
@@ -43,7 +43,7 @@ def capture(root,out,version,fast,progress=lambda message:None,reason=None):
     empty=set();before=inventory(root,empty);total=sum(x[0] for x in before.values())
     if shutil.disk_usage(out.parent).free<total+64*1024**2:raise ValueError('Недостаточно места для версии')
     def run(*args):
-        p=subprocess.run([r'C:\Program Files\7-Zip\7z.exe',*args],cwd=root,capture_output=True,creationflags=0x08000000)
+        p=subprocess.run([os.environ.get('SHELF_7Z',r'C:\Program Files\7-Zip\7z.exe'),*args],cwd=root,capture_output=True,creationflags=0x08000000 if os.name=="nt" else 0)
         if p.returncode:raise ValueError('7-Zip '+str(p.returncode)+' '+p.stderr.decode('utf8','replace')[:180])
     import zipfile,tempfile
     if fast:

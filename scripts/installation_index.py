@@ -1,5 +1,6 @@
 """Read-only GUID census for Shelf. All writes are in the local app cache."""
-import json, os, re, sys, tarfile, time, hashlib, msvcrt, zlib
+import json, os, re, sys, tarfile, time, hashlib, zlib
+if os.name=="nt":import msvcrt
 from pathlib import Path
 from collections import defaultdict
 
@@ -37,7 +38,7 @@ def project(root):
             files = set()
             metas = []
             for item in items:
-                if item.is_symlink() or item.is_junction():
+                if item.is_symlink() or getattr(item,"is_junction",lambda:False)():
                     continue
                 if item.is_dir(follow_symlinks=False):
                     pending.append(item.path)
@@ -50,7 +51,7 @@ def project(root):
                     continue
                 key = meta.path[len(str(base))+1:]
                 st = meta.stat(follow_symlinks=False)
-                stamp = [st.st_mtime_ns, st.st_size, st.st_birthtime_ns]
+                stamp = [st.st_mtime_ns, st.st_size, getattr(st,"st_birthtime_ns",st.st_ctime_ns)]
                 hit = old.get(key)
                 if hit and hit[:3] == stamp:
                     guid = hit[3]
@@ -80,7 +81,7 @@ def manifest(path,sha,record):
         if cached.get("invalid"):raise ValueError("invalid")
         return cached["files"]
     files={}
-    with tarfile.open(path,'r:*',stream=True) as archive:
+    with tarfile.open(path,'r:*',**({'stream':True} if sys.version_info>=(3,13) else {})) as archive:
         for i,item in enumerate(archive):
             if i>=180000 or item.offset>7*1024**3:
                 raise ValueError("limit")
@@ -203,7 +204,11 @@ if __name__=="__main__":
     CACHE.mkdir(exist_ok=True,parents=True)
     with (CACHE/"worker.lock").open("a+b") as lock:
         try:
-            msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+            if os.name=="nt":
+                msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+            else:
+                import fcntl
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except OSError:
             sys.exit(17)
         run()

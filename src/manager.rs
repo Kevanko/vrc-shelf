@@ -61,7 +61,16 @@ pub fn inbox(mode: &str, paths: &[PathBuf]) -> Result<Value, String> {
             | "relocate"
             | "location"
             | "choose"
-    ) {
+            | "external"
+            | "attach"
+            | "sources"
+            | "disks"
+            | "destination"
+            | "mergeplan"
+            | "consolidate"
+            | "welcome"
+    ) || mode.starts_with("detach-")
+    {
         let script = std::env::current_exe()
             .map_err(|e| e.to_string())?
             .parent()

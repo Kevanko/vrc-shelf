@@ -18,7 +18,7 @@ def add(src,dest=INBOX,seen=None,name=None):
         for parent,dirs,names in os.walk(src,onerror=fail):
             root=Path(parent)
             if (root/'ProjectSettings/ProjectVersion.txt').exists():raise ValueError('Выбран проект Unity. Добавь отдельную папку ассета.')
-            if any((root/x).is_symlink() or (root/x).is_junction() for x in dirs+names):raise ValueError('Внутри папки обнаружена ссылка')
+            if any((root/x).is_symlink() or getattr(root/x,"is_junction",lambda:False)() for x in dirs+names):raise ValueError('Внутри папки обнаружена ссылка')
     dest.mkdir(exist_ok=True,parents=True)
     target=dest/(name or src.name)
     if target.exists():raise ValueError('Уже есть во входящих · '+src.name)
@@ -28,7 +28,7 @@ def add(src,dest=INBOX,seen=None,name=None):
             return {p.relative_to(d):intake.stamp(p) for p in d.rglob('*') if p.is_file()}
         before=tree(src)
         shutil.copytree(src,stage,symlinks=True)
-        if any(f.is_symlink() or f.is_junction() for f in stage.rglob('*')) or tree(stage)!=before or tree(src)!=before:raise ValueError('Папка изменилась во время копирования')
+        if any(f.is_symlink() or getattr(f,"is_junction",lambda:False)() for f in stage.rglob('*')) or tree(stage)!=before or tree(src)!=before:raise ValueError('Папка изменилась во время копирования')
         stage.rename(target)
     return target.name
 def layout(info,dest):
@@ -45,7 +45,7 @@ def folder_info(src):
     for parent,dirs,names in os.walk(src,onerror=fail):
         root=Path(parent)
         if (root/'ProjectSettings/ProjectVersion.txt').exists():raise ValueError('Внутри проект Unity')
-        if any((root/x).is_symlink() or (root/x).is_junction() for x in dirs+names):raise ValueError('В папке есть ссылка')
+        if any((root/x).is_symlink() or getattr(root/x,"is_junction",lambda:False)() for x in dirs+names):raise ValueError('В папке есть ссылка')
         for name in names:
             p=root/name
             if p.suffix.lower() in ('.part','.crdownload','.tmp'):raise ValueError('Файл ещё загружается')
@@ -174,7 +174,23 @@ def organize(dest=INBOX):
 if __name__=='__main__':
     try:
         mode=sys.argv[1]
-        if mode in ('choose','location','layout','links','relocate'):
+        if mode in ("disks","consolidate","destination","mergeplan"):
+            import drives
+            result=drives.run(mode)
+        elif mode=="welcome":
+            flag=intake.HOME/"welcome"
+            if flag.exists():
+                import layout as organizer
+                result=flag.read_text("ascii")
+                if result in ("links","preview"):
+                    organizer.run("layout")
+                    organizer.run("links")
+                flag.unlink()
+            else:result=False
+        elif mode in ('choose','sources','attach') or mode.startswith('detach-'):
+            import sources
+            result=sources.manage(mode)
+        elif mode in ('external','location','layout','links','relocate'):
             import layout as organizer
             result=organizer.run(mode)
         elif mode=='drop':result=receive_many([Path(x) for x in sys.argv[2:]])

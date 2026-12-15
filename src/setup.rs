@@ -13,6 +13,12 @@ pub fn managed() -> &'static Path {
     MANAGED.get_or_init(|| library_root().join("VRC Shelf"))
 }
 pub fn python() -> PathBuf {
+    let embedded = std::env::current_exe()
+        .unwrap()
+        .with_file_name("../runtime/python.exe");
+    if embedded.is_file() {
+        return embedded;
+    }
     let path = std::env::current_exe()
         .unwrap()
         .with_file_name("../.venv/Scripts/python.exe");
@@ -23,6 +29,10 @@ pub fn python() -> PathBuf {
     }
 }
 pub fn start() -> bool {
+    let zip = std::env::current_exe().unwrap().with_file_name("7z.exe");
+    if zip.is_file() {
+        std::env::set_var("SHELF_7Z", zip);
+    }
     let mut cmd = Command::new(python());
     cmd.args(["-I", "-B", "-X", "utf8"])
         .arg(
@@ -36,9 +46,11 @@ pub fn start() -> bool {
     }
     if let Ok(out) = cmd.output() {
         if out.status.success() {
-            if let Ok([root, cache]) = serde_json::from_slice::<[PathBuf; 2]>(&out.stdout) {
+            if let Ok([root, cache, backups]) = serde_json::from_slice::<[PathBuf; 3]>(&out.stdout)
+            {
                 std::env::set_var("SHELF_ROOT", &root);
                 std::env::set_var("SHELF_HOME", cache);
+                std::env::set_var("SHELF_BACKUPS", backups);
                 return ROOT.set(root).is_ok();
             }
         }

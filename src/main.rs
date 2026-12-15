@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod setup;
+mod tray;
 use setup::{library_root, managed};
 mod actions;
 mod catalog;
@@ -134,7 +135,7 @@ fn route(a: &App, url: &str, auth: Option<u64>, body: &[u8]) -> Response<Vec<u8>
     if auth.is_none() {
         return send("text/plain", vec![]);
     }
-    let locked = (op == "inbox" && matches!(id, "links" | "relocate"))
+    let locked = (op == "inbox" && matches!(id, "links" | "relocate" | "consolidate" | "welcome"))
         || matches!(
             op,
             "scan"
@@ -264,6 +265,24 @@ fn route(a: &App, url: &str, auth: Option<u64>, body: &[u8]) -> Response<Vec<u8>
                 .map(|p| actions::history(Path::new(p["path"].as_str().unwrap_or_default())))
                 .collect();
             Ok(json!(rows))
+        }
+        "closeMode" => {
+            let path = home().join("exit-on-close");
+            match id {
+                "tray" => {
+                    let _ = fs::remove_file(&path);
+                }
+                "exit" => {
+                    if let Err(err) = fs::write(&path, []) {
+                        return send(
+                            "application/json",
+                            json!({"error":err.to_string()}).to_string().into_bytes(),
+                        );
+                    }
+                }
+                _ => {}
+            }
+            Ok(json!(!path.exists()))
         }
         "inbox" => {
             if let Ok(_lock) = a.intake.try_lock() {
@@ -494,6 +513,12 @@ fn installation_worker(app: Arc<App>) {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--reopen") {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    }
+    if std::env::args().nth(1).as_deref() != Some("--index") && tray::activate() {
+        return;
+    }
     if !setup::start() {
         return;
     }
@@ -508,6 +533,7 @@ fn main() {
     std::thread::spawn(move || installation_worker(census));
     let events = EventLoopBuilder::<String>::with_user_event().build();
     let notice = events.create_proxy();
+    let restart = events.create_proxy();
     use tao::platform::windows::WindowBuilderExtWindows;
     let win = WindowBuilder::new()
         .with_title("VRC Shelf")
@@ -517,10 +543,19 @@ fn main() {
         .with_min_inner_size(LogicalSize::new(740., 550.))
         .build(&events)
         .unwrap();
+    use tao::platform::windows::WindowExtWindows;
+    tray::install(win.hwnd());
     let mut context = wry::WebContext::new(Some(home().join("WebView")));
     let app_exit = app.clone();
     let drop_app = app.clone();
     let view = WebViewBuilder::new_with_web_context(&mut context)
+        .with_ipc_handler(move |req| {
+            if let Some(msg) = req.body().strip_prefix("notify:") {
+                let _ = restart.send_event(format!("!notify:{msg}"));
+            } else if req.body() == "restart" {
+                let _ = restart.send_event("!restart".into());
+            }
+        })
         .with_drag_drop_handler(move |event| {
             let js = match event {
                 wry::DragDropEvent::Enter { .. } => {
@@ -578,13 +613,38 @@ fn main() {
     events.run(move |e, _, flow| {
         *flow = ControlFlow::Wait;
         if let Event::UserEvent(js) = &e {
-            let _ = view.evaluate_script(js);
+            if let Some(msg) = js.strip_prefix("!notify:") {
+                tray::notify(win.hwnd(), msg);
+            } else if js == "!restart" {
+                if let (Ok(_job), Ok(_intake)) =
+                    (app_exit.job.try_lock(), app_exit.intake.try_lock())
+                {
+                    if let Ok(exe) = std::env::current_exe() {
+                        if std::process::Command::new(exe)
+                            .arg("--reopen")
+                            .spawn()
+                            .is_ok()
+                        {
+                            *flow = ControlFlow::Exit;
+                        }
+                    }
+                } else {
+                    let _ = view
+                        .evaluate_script("toast('Новая папка откроется после выхода через трей')");
+                }
+            } else {
+                let _ = view.evaluate_script(js);
+            }
         }
         if let Event::WindowEvent {
             event: WindowEvent::CloseRequested,
             ..
         } = e
         {
+            if tray::hide_on_close() {
+                win.set_visible(false);
+                return;
+            }
             if app_exit.job.try_lock().is_ok() || app_exit.scan.load(Ordering::Relaxed) {
                 *flow = ControlFlow::Exit
             }

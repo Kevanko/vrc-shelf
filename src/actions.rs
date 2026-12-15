@@ -88,7 +88,7 @@ fn err(e: impl ToString) -> String {
     e.to_string()
 }
 fn zip() -> Command {
-    let mut c = Command::new(ZIP);
+    let mut c = Command::new(std::env::var_os("SHELF_7Z").unwrap_or_else(|| ZIP.into()));
     c.creation_flags(0x08000000);
     c
 }
@@ -116,7 +116,9 @@ fn backups() -> PathBuf {
 }
 #[cfg(not(test))]
 fn backups() -> PathBuf {
-    managed().join("Backups")
+    std::env::var_os("SHELF_BACKUPS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| managed().join("Backups"))
 }
 fn prefix(p: &Path) -> String {
     use std::hash::{Hash, Hasher};

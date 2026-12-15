@@ -787,6 +787,7 @@
       online = localStorage.online === "yes",
       favorites = JSON.parse(localStorage.favorites || "[]");
     function toast(t) {
+      if (/^(Создано ярлыков|Библиотека готова|Перенесено|Перенос остановлен|Новых ярлыков)/.test(t) && localStorage.silentShelf !== "1") window.ipc?.postMessage("notify:" + t);
       $("toast").hidden = false;
       $("toast").textContent = t;
       clearTimeout(toastTimer);
@@ -1210,6 +1211,7 @@
       }
     }
     function storage() {
+      setTimeout(loadDrives,0);
       let total = P.reduce((n, p) => n + p.bytes, 0);
       return (
         title(
@@ -1217,6 +1219,7 @@
           size(total) +
             " в проектах без кэша · размер файлов на диске до сжатия",
         ) +
+        '<div id="diskSummary">Считаю объём по дискам…</div>' +
         '<div class="panel summaryStats"><div><b>' +
         P.length +
         "</b><p>Проектов</p></div><div><b>" +

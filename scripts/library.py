@@ -48,12 +48,13 @@ def classify(p,paths):
     ver=re.search(r'(?:\b[vV]|_[vV]|[vV](?=\d))(\d+(?:[._]\d+){0,3})|(?<!\d)(\d+\.\d+\.\d+)',p.stem)
     return dict(bases=bases,category=cat,store=store,version=(ver[1] or ver[2]).replace('_','.') if ver else '')
 def candidates():
-    for top in ['']:
-        for parent,dirs,names in os.walk(ROOT/top):
+    from sources import active
+    for top in [ROOT,*active()]:
+        for parent,dirs,names in os.walk(top):
             d=Path(parent)
             if (d/'ProjectSettings/ProjectVersion.txt').exists() or (d/'package.json').exists():
                 dirs.clear(); continue
-            dirs[:]=[n for n in dirs if not n.startswith('.') and n.lower() not in ('temp','logs','library','obj','node_modules','vrchatcache','vrcshelf-backups') and not (d==ROOT/'VRC Shelf' and n.lower() in ('backups','trash','import')) and not (d/n).is_junction() and not (d/n).is_symlink() and n not in ('Library','Temp','ProjectSettings')]
+            dirs[:]=[n for n in dirs if not n.startswith('.') and n.lower() not in ('temp','logs','library','obj','node_modules','vrchatcache','vrcshelf-backups') and not (d==top/'VRC Shelf' and n.lower() in ('backups','trash','import')) and not getattr(d/n,'is_junction',lambda:False)() and not (d/n).is_symlink() and n not in ('Library','Temp','ProjectSettings')]
             for n in names:
                 p=d/n
                 if p.suffix.lower() not in ('.unitypackage','.zip','.rar','.7z') or p.is_symlink() or Path(str(p)+'.meta').exists():continue
@@ -73,7 +74,7 @@ def extract(p,h,details=None):
     paths={}; pics={}; note='';icons={};objects={};broken=False
     try:
         if p.suffix.lower()=='.unitypackage':
-            with tarfile.open(p,'r:*',stream=True) as ar:
+            with tarfile.open(p,'r:*',**({'stream':True} if sys.version_info>=(3,13) else {})) as ar:
                 for n,m in enumerate(ar):
                     if m.offset>6*1024**3 or n>160000:break
                     if not m.isfile():continue

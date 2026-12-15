@@ -189,6 +189,17 @@ async function syncMedia() {
   try {
     indexingLibrary = true;
     await api("library");
+    const first = await api("inbox/welcome");
+    if (first) {
+      localStorage.layoutSeen = "yes";
+      if (first === "preview") await previewDrive(false);
+      else toast("Библиотека готова. Оригиналы на месте.");
+    }
+    const external = await api("inbox/external").catch((e) => {
+      toast(e.message);
+      return null;
+    });
+    if (external?.links) toast("Создано ярлыков · " + external.links);
     indexingLibrary = false;
     if (!localStorage.layoutSeen && !m.open && !busy) await sortLibrary(true);
     if (online) {
@@ -229,21 +240,77 @@ function scheduleChange(key, value) {
   due.clear();
   settings();
 }
-function changeLibrary() {
-  localStorage.layoutSeen = "yes";
-  api("inbox/choose")
-    .then(() => toast("Закрой Shelf и открой снова, чтобы выбрать папку"))
-    .catch((e) => toast(e.message));
+async function changeLibrary() {
+  if (busy || syncing || inboxBusy)
+    return toast("Дождись завершения текущей операции");
+  const path = await api("inbox/choose").catch((e) => {
+    toast(e.message);
+    return null;
+  });
+  if (path) {
+    toast("Открываю новую библиотеку…");
+    window.ipc.postMessage("restart");
+  }
+}
+async function sourceRows() {
+  const target = $("sourceList");
+  try {
+    const folders = await api("inbox/sources");
+    if (!target?.isConnected) return;
+    target.innerHTML = folders
+      .map(
+        (row) =>
+          '<div class="prefRow"><div class="space wrap"><b>' +
+          esc(row.path) +
+          "</b><p>" +
+          (row.available ? "Только ярлыки" : "Диск недоступен") +
+          '</p></div><button data-source="' +
+          esc(row.key) +
+          '" onclick="editSource(this.dataset.source)">Отключить</button></div>',
+      )
+      .join("");
+  } catch (e) {
+    if (target) target.textContent = e.message;
+  }
+}
+async function editSource(key) {
+  if (busy || indexingLibrary || inboxBusy)
+    return toast("Дождись обновления библиотеки");
+  try {
+    const result = await api("inbox/" + (key ? "detach-" + key : "attach"));
+    if (result === false) return;
+    await sourceRows();
+    toast(
+      key
+        ? "Папка отключена. Оригиналы сохранены."
+        : "Подключено. Ищу проекты и ассеты…",
+    );
+    await scan();
+  } catch (e) {
+    toast(e.message);
+  }
 }
 function settings() {
   const toggle = (label, help, on, code) =>
     `<label class="prefRow"><div class="space"><b>${label}</b><p>${help}</p></div><span class="shelfSwitch"><input type="checkbox" ${on ? "checked" : ""} onchange="${code}"></span></label>`;
+  setTimeout(() => {
+    sourceRows();
+    api("closeMode").then((active) => {
+      if ($("trayMode")) $("trayMode").checked = active;
+    });
+  }, 0);
   dialog(
     "Настройки",
     `<div class="preferences">
  <h3>Библиотека</h3>
- <p class="wrap">${esc(D.root)}</p>
- <div class="tools"><button onclick="sortLibrary()">Организовать</button><button onclick="api('inbox/location')">Открыть папку</button><button onclick="changeLibrary()">Сменить при запуске</button></div>
+ <div class="prefRow"><div class="space wrap"><b>Основная папка</b><p>${esc(D.root)}</p></div><button onclick="changeLibrary()">Сменить</button></div>
+ <div class="tools"><button onclick="api('inbox/location')">${icon("folder")} Открыть</button><button onclick="sortLibrary()">Организовать</button></div>
+ <h3>Дополнительные папки</h3>
+ <p>Проекты и ассеты появятся в библиотеке. На основном диске создаются только ярлыки.</p>
+ <div id="sourceList"></div>
+ <button class="primary" onclick="editSource()">${icon("plus")} Подключить папку</button>
+ <label class="prefRow"><div class="space"><b>Уведомления Windows</b><p>Готовность библиотеки, создание ярлыков и перенос файлов.</p></div><span class="shelfSwitch"><input type="checkbox" onchange="localStorage.silentShelf=this.checked?'0':'1'" ${localStorage.silentShelf==="1"?"":"checked"}></span></label>
+ <label class="prefRow"><div class="space"><b>Сворачивать в трей при закрытии</b><p>Щелчок по значку открывает Shelf. Выход — через правую кнопку.</p></div><span class="shelfSwitch"><input type="checkbox" id="trayMode" onchange="api('closeMode/'+(this.checked?'tray':'exit'))"></span></label>
  <h3>${icon("history")} Автобекапы</h3>
  ${toggle("Сохранять открытые проекты", "Пока запущен Shelf, сохраняются изменения на диске. Несохранённые правки в Unity в бекап не попадут.", autoPrefs.enabled, "scheduleChange('enabled',this.checked)")}
  <div class="prefRow"><label>Интервал <select onchange="scheduleChange('minutes',+this.value)">${[5, 10, 15, 20, 30, 60, 120].map((n) => `<option value="${n}" ${n === autoPrefs.minutes ? "selected" : ""}>${n} мин</option>`).join("")}</select></label><label>Хранить <select onchange="scheduleChange('keep',+this.value)">${[3, 5, 8, 10, 20, 30, 50].map((n) => `<option value="${n}" ${n === autoPrefs.keep ? "selected" : ""}>${n} версий</option>`).join("")}</select></label></div>
@@ -967,6 +1034,61 @@ function matchingProjects(r) {
         list +
         "</div></details>"
     : "";
+}
+async function loadDrives() {
+  const target = $("diskSummary");
+  if (!target) return;
+  try {
+    const rows = await api("inbox/disks");
+    target.innerHTML =
+      rows
+        .map((d) => {
+          const used = d.projects + d.assets + d.backups;
+          return `<div class="driveLine"><div class="row"><b class="space">${icon("disk")} Диск ${esc(d.name)} · ${size(used)}</b><small>Свободно ${size(d.free)} из ${size(d.total)}</small></div>
+ <div class="driveBar">${[d.projects, d.assets, d.backups].map((n) => '<i style="width:' + (100 * n) / Math.max(1, used) + '%"></i>').join("")}</div>
+ <div class="driveLegend"><span>Проекты · ${size(d.projects)}</span><span>Ассеты · ${size(d.assets)}</span><span>Бекапы · ${size(d.backups)}</span></div></div>`;
+        })
+        .join("") +
+      `<div class="tools"><button class="primary" onclick="previewDrive(true)">${icon("folder")} Собрать на одном диске</button><button onclick="editSource()">${icon("plus")} Подключить папку</button></div>`;
+  } catch (e) {
+    target.textContent = e.message;
+  }
+}
+async function previewDrive(pick) {
+  try {
+    if (busy || inboxBusy) return toast("Дождись завершения текущей операции");
+    toast("Проверяю папки и свободное место…");
+    const plan = await api(pick ? "inbox/destination" : "inbox/mergeplan");
+    if (!plan) return;
+    const can = plan.items.length && plan.free > plan.needed + 67108864;
+    dialog(
+      "Перенос библиотеки",
+      `<div class="preferences">
+     <h3 class="wrap">${esc(plan.root)}\\VRC Shelf</h3>
+     <p>${plan.items.length} объектов · ${size(plan.items.reduce((s, x) => s + x.size, 0))} · Свободно ${size(plan.free)}</p>
+     <div class="layoutRows">${plan.items.map((x) => '<div class="layoutPair"><b>' + esc(x.src) + "</b><span>→ " + esc(x.dst) + "</span></div>").join("")}</div>
+     ${plan.skipped.length ? "<details><summary>Останутся на месте · " + plan.skipped.length + '</summary><div class="layoutRows">' + plan.skipped.map(([path, reason]) => '<p class="wrap">' + esc(path) + " · " + esc(reason) + "</p>").join("") + "</div></details>" : ""}
+     <p>${can ? "Оригиналы из списка будут перенесены. Между дисками копии проверяются по SHA-256 до удаления исходников. Пути в Unity Hub и VCC могут потребовать обновления. Бекапы останутся на прежнем диске." : plan.items.length ? "Недостаточно места." : "Нет доступных объектов для переноса."}</p>
+     <div class="tools">${can ? '<button class="primary" id="startTransfer" onclick="moveDrive()">Подтвердить перенос</button>' : ""}<button onclick="m.close()">Оставить как есть</button></div></div>`,
+    );
+  } catch (e) {
+    toast(e.message);
+  }
+}
+async function moveDrive() {
+  const b = $("startTransfer");
+  b.disabled = true;
+  b.textContent = "Переношу и проверяю…";
+  let message;
+  try {
+    const n = await api("inbox/consolidate");
+    message = "Перенесено · " + n;
+  } catch (e) {
+    message = "Перенос остановлен · " + e.message;
+  }
+  if (b.isConnected) m.close();
+  await scan();
+  toast(message);
 }
 async function sortLibrary(auto = false) {
   try {

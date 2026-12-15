@@ -32,13 +32,13 @@ def inspect_distribution(p):
     ext=p.suffix.lower()
     names=[]
     if ext=='.unitypackage':
-        with tarfile.open(p,'r:*',stream=True) as ar:
+        with tarfile.open(p,'r:*',**({'stream':True} if sys.version_info>=(3,13) else {})) as ar:
             for j,item in enumerate(ar):
                 if j>=1500 or item.offset>32*1024**2:break
                 if item.isfile() and item.name.endswith('/pathname') and item.size<4096:
                     names.append(ar.extractfile(item).read().decode('utf8','replace').strip('\x00\r\n'))
         if not names:
-            with tarfile.open(p,'r:*',stream=True) as ar:
+            with tarfile.open(p,'r:*',**({'stream':True} if sys.version_info>=(3,13) else {})) as ar:
                 first=ar.next()
                 if not first or not re.match(r'^(?:\./)?[a-fA-F0-9]{32}(?:/|$)',first.name):raise ValueError('Не UnityPackage · проверь формат VPM')
     if ext=='.zip':
@@ -47,8 +47,8 @@ def inspect_distribution(p):
             if any(x.replace('\\','/').lower().endswith('projectsettings/projectversion.txt') for x in names):raise ValueError('Архив проекта Unity')
     if ext in ('.rar','.7z'):
         import subprocess
-        cmd=[r'C:\Program Files\7-Zip\7z.exe','l','-ba','-slt','-sccUTF-8','-p-','--',str(p)]
-        result=subprocess.run(cmd,capture_output=True,timeout=30,creationflags=0x08000000)
+        cmd=[os.environ.get('SHELF_7Z',r'C:\Program Files\7-Zip\7z.exe'),'l','-ba','-slt','-sccUTF-8','-p-','--',str(p)]
+        result=subprocess.run(cmd,capture_output=True,timeout=30,creationflags=0x08000000 if os.name=="nt" else 0)
         if result.returncode:raise ValueError('Не удалось проверить архив')
         names=[line[7:].replace(chr(92),'/') for line in result.stdout.decode('utf8','replace').splitlines() if line.startswith('Path = ')]
         if not names or any(x.lower().endswith('projectsettings/projectversion.txt') for x in names):raise ValueError('Пустой архив или проект Unity')
