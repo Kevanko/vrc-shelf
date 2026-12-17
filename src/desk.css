@@ -1123,3 +1123,5 @@ body .row.batch {
 #contents{max-height:54vh;overflow:auto}
 #kitFiles [role=alert]{color:#ffcb86}
 .sheetActions{position:sticky;bottom:0;background:#171922;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0;z-index:3}
+
+.filePlace{padding:10px 24px}.source{overflow:hidden!important;overflow-wrap:anywhere;line-height:1.45}

@@ -149,6 +149,7 @@ def describe(p,row,ev):
                        bases=verified['bases'],category=verified['category'])
     if p.suffix.lower()=='.zip' and p.with_suffix('.z02').exists() and not p.with_suffix('.z01').exists():
         row['broken']=True
+    if row.get('store') in STORES:row['page']=STORES[row['store']]
     return row
 def match_prefab_sets(rows,members):
     """Only inherit links for unambiguous complete sets, never shared helper prefabs."""

@@ -49,7 +49,7 @@ def stats():
     backup=Path(os.environ.get("SHELF_BACKUPS",MANAGED/"Backups"))
     if backup.is_dir():
         r=bucket(backup)
-        if r:r["backups"]=sum(x.stat().st_size for x in backup.iterdir() if x.is_file() and not x.is_symlink())
+        if r:r["backups"]=sum(x.stat().st_size for x in backup.iterdir() if x.is_file() and not x.is_symlink() and x.name.lower()!="desktop.ini")
     return list(records.values())
 
 

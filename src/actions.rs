@@ -590,7 +590,7 @@ pub fn action(a: &App, op: &str, i: usize, j: usize) -> Result<Value, String> {
         "archive" => return archive(&p),
         "inspect" => {
             let out = zip()
-                .args(["l", "-ba", "-sccUTF-8", "-p-"])
+                .args(["l", "-ba", "-slt", "-sccUTF-8", "-p-"])
                 .arg(p)
                 .output()
                 .map_err(err)?;
@@ -599,6 +599,7 @@ pub fn action(a: &App, op: &str, i: usize, j: usize) -> Result<Value, String> {
             }
             return Ok(json!(String::from_utf8_lossy(&out.stdout)
                 .lines()
+                .filter_map(|line| line.strip_prefix("Path = "))
                 .take(5000)
                 .collect::<Vec<_>>()));
         }

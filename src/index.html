@@ -1158,7 +1158,11 @@
       const el=$("kitFiles");
       try{
         const kit=await api("kit/"+i);
-        if(!el.isConnected||!kit.length)return;
+        if(!el.isConnected)return;
+        if(!kit.length){if(info(i).broken)el.textContent="Проверь целостность архива";return;}
+        const cover=kit.find(x=>x.thumb&&x.note==="Фото")||kit.find(x=>x.thumb);
+        const slot=m.querySelector(".assetSheet .noArt");
+        if(slot && cover)slot.innerHTML='<img style="max-width:100%;max-height:250px;object-fit:contain" src="'+esc(cover.thumb)+'">'+photoSlot(i);
         el.innerHTML=kit.map(x=>x.warning?'<p role="alert">'+esc(x.warning)+'</p>':"").join("")+
         btn("Файлы комплекта · "+kit.length,"browseKit("+i+")","folder");
       }catch(e){if(el.isConnected)el.textContent=e.message}
@@ -1182,7 +1186,7 @@
           }else if(part)files.push([part,...row.slice(1)]);
         }
         const keys=[...folders.keys()].sort();
-        $("kitPath").innerHTML=(dir?'<button id="kitUp">↑ Назад</button>':'')+'<span class="cut">'+esc(dir||"Все файлы")+'</span><small>'+files.length+' файлов</small>';
+        $("kitPath").innerHTML=(dir?'<button id="kitUp">↑ Назад</button>':'')+'<span class="cut">'+esc(dir||"Все файлы")+'</span><small>'+(files.length+[...folders.values()].reduce((a,b)=>a+b,0))+' файлов</small>';
         if(dir)$("kitUp").onclick=()=>go(dir.split("/").slice(0,-2).map(x=>x+"/").join(""));
         const box=$("contents");
         box.innerHTML=keys.map((k,j)=>'<button class="treeRow" data-dir="'+j+'">'+icon("folder")+'<b class="space cut">'+esc(k)+'</b>'+folders.get(k)+'</button>').join("");

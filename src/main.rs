@@ -639,8 +639,27 @@ fn main() {
     let mut context = wry::WebContext::new(Some(home().join("WebView")));
     let app_exit = app.clone();
     let drop_app = app.clone();
+    let validate = std::env::args().any(|a| a == "--check-view");
     let view = WebViewBuilder::new_with_web_context(&mut context)
+        .with_initialization_script(if validate {r#"
+            window.addEventListener('error',e=>window.ipc.postMessage('check:error '+e.message));
+            window.addEventListener('unhandledrejection',e=>window.ipc.postMessage('check:rejected '+e.reason));
+            window.addEventListener('DOMContentLoaded',()=>{
+              let n=0;
+              const timer=setInterval(()=>{
+                let row=document.querySelector('article[data-project] h3');
+                if(row && row.getBoundingClientRect().width>0){
+                  window.ipc.postMessage('check:project '+row.textContent);
+                  clearInterval(timer);
+                }else if(++n===40){
+                  window.ipc.postMessage('check:missing '+document.body.innerText.slice(0,240));
+                  clearInterval(timer);
+                }
+              },250);
+            });
+        "#}else{""})
         .with_ipc_handler(move |req| {
+            if validate && req.body().starts_with("check:"){eprintln!("{}",req.body());return;}
             if let Some(msg) = req.body().strip_prefix("notify:") {
                 let _ = restart.send_event(format!("!notify:{msg}"));
             } else if req.body() == "restart" {

@@ -33,13 +33,15 @@ def files(anchor,open_id=0):
     root=anchor.parent
     if root.resolve()!=root or not anchor.is_file():return []
     result=[]
+    peers=[p for p in root.iterdir() if p.suffix.lower() in ('.unitypackage','.zip','.rar','.7z')]
+    if len(peers)>8 or len(peers)>1 and not any(p.stem.lower().startswith(root.name.lower()) for p in peers):return []
     for base,dirs,names in os.walk(root):
         d=Path(base)
         dirs[:]=[n for n in dirs if n.lower() in ('guides','docs','documentation','videos','tutorials','sources','extras','blender','spp','textures','previews','manual','гайд','гайды') and (d/n).resolve()==d/n]
         for name in sorted(names):
             p=d/name
             ext=p.suffix.lower()
-            if ext not in FORMATS and ext!='.zip':continue
+            if ext not in FORMATS and ext not in ('.unitypackage','.zip','.7z','.rar') and not (ext.startswith('.z') and ext[2:].isdigit()):continue
             if p.resolve()!=p or not p.is_file():continue
             warning=''
             if ext=='.zip':
@@ -50,14 +52,15 @@ def files(anchor,open_id=0):
                 if i<0 or i+22>len(tail):continue
                 count=int.from_bytes(tail[i+4:i+6],'little')
                 missing=[p.with_suffix('.z%02d'%j).name for j in range(1,min(100,count+1)) if not p.with_suffix('.z%02d'%j).is_file()]
-                if not missing:continue
-                warning='Не хватает части архива · '+', '.join(missing)
+                if not missing and not count and p==anchor:continue
+                if missing:warning='Не хватает части архива · '+', '.join(missing)
+            if p==anchor and not warning:continue
             key=int(hashlib.sha256(str(p).encode()).hexdigest()[:12],16)
             if open_id==key and ext in FORMATS:
                 if os.name=='nt':os.startfile(p)
                 else:subprocess.Popen(['xdg-open',str(p)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 return True
-            result.append(dict(name=p.relative_to(root).as_posix(),id=key,open=ext in FORMATS,note=FORMATS.get(ext,'ZIP'),bytes=p.stat().st_size,warning=warning,thumb=preview(p) if not open_id and len(result)<16 else None))
+            result.append(dict(name=p.relative_to(root).as_posix(),id=key,open=ext in FORMATS,note=FORMATS.get(ext,ext[1:].upper()),bytes=p.stat().st_size,warning=warning,thumb=preview(p) if not open_id and len(result)<16 else None))
             if len(result)>=500:break
         if len(result)>=500:break
     return result

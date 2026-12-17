@@ -160,10 +160,18 @@ function buildProducts() {
       .map(([k, x]) => [x[0], +k]),
   );
 
+  const kits=new Map();
+  for (const [path,k,,o] of Object.values(D.quick||{})){
+    if(o!=null||k!=="Архив")continue;
+    const r=record(path),dir=path.slice(0,-base(path).length-1);
+    if(r?.title && lower(base(dir))===lower(r.title) && category(r)===cats[1])kits.set(dir,r);
+  }
   let map = new Map();
   for (const [id, [path, k, n, o, t]] of Object.entries(D.quick || {})) {
     let r = record(path);
     if (!["Пакет","Архив"].includes(k) || o != null || !r) continue;
+    const kit=kits.get(path.slice(0,-base(path).length-1));
+    if(kit && k==="Архив" && r.bases?.some(b=>kit.bases?.includes(b)))r=kit;
     let key = r.title
       ? JSON.stringify([
           category(r),
@@ -663,7 +671,7 @@ function projectFilesList(g) {
 function variants(index) {
   if (products[index].projectOnly) return details(products[index].ids[0]);
   const ids = [...products[index].ids];
-  details(ids.sort((a,b)=>fitScore(info(b))-fitScore(info(a)))[0]);
+  details(ids.sort((a,b)=>Number(info(b).title===products[index].name)-Number(info(a).title===products[index].name)||fitScore(info(b))-fitScore(info(a)))[0]);
 }
 function modelPanel(p) {
   let b = projectBase(p);

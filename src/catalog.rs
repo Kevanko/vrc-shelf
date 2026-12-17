@@ -18,6 +18,12 @@ pub fn kind(p: &Path) -> &'static str {
         .as_str()
     {
         "unitypackage" => "Пакет",
+        x if x.len() == 3
+            && x.starts_with('z')
+            && x.as_bytes()[1..].iter().all(u8::is_ascii_digit) =>
+        {
+            "Том архива"
+        }
         "zip" | "7z" | "rar" | "tgz" => "Архив",
         "mp4" | "webm" | "mov" => "Видео",
         "pdf" => "Документ",
