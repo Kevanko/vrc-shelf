@@ -48,7 +48,8 @@ def classify(p,paths):
     ver=re.search(r'(?:\b[vV]|_[vV]|[vV](?=\d))(\d+(?:[._]\d+){0,3})|(?<!\d)(\d+\.\d+\.\d+)',p.stem)
     return dict(bases=bases,category=cat,store=store,version=(ver[1] or ver[2]).replace('_','.') if ver else '')
 def candidates():
-    from sources import active
+    from sources import active,found
+    yield from (p for p in found() if p.is_file())
     for top in [ROOT,*active()]:
         for parent,dirs,names in os.walk(top):
             d=Path(parent)

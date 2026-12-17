@@ -16,7 +16,7 @@ let products = [],
   beta = localStorage.beta === "yes",
   modelSort = localStorage.modelSort || "name";
 const isModel = (g) => g.cat === cats[1],
-  isStar = (g) => g.ids.some((i) => starred.includes(A[i][0])),
+  isStar = (g) => g.ids.concat(g.copies||[]).some((i) => starred.includes(A[i][0])),
   uniq = (a) => [...new Set(a.filter(Boolean))],
   coll = new Intl.Collator("ru", { numeric: true });
 
@@ -152,6 +152,18 @@ function pawLink() {
     "TwistDGN · Jinxxy",
   );
 }
+function catalogueMatch(g){
+  const words=normalized(q.value).trim().split(/\s+/).filter(Boolean);
+  if(!words.length)return true;
+  const ids=g.ids.concat(g.copies||[]);
+  const primary=normalized([g.name,g.cat,g.maker,...g.bases,...g.tags,...g.versions,
+    ...ids.flatMap(i=>[base(A[i][0]),notes[A[i][0]],record(A[i][0])?.fit])].filter(Boolean).join(" "));
+  const tokens=primary.split(/[^\p{L}\p{N}]+/u);
+  const extended=normalized(g.key);
+  return words.every(w=>tokens.some(t=>t.startsWith(w))||
+    (w.length>3&&(primary.includes(w)||extended.includes(w)))||
+    (w.length>2 && extended.split(/[^\p{L}\p{N}]+/u).includes(w)));
+}
 function buildProducts() {
   indexUsage();
   pathIndex = new Map(
@@ -160,7 +172,7 @@ function buildProducts() {
       .map(([k, x]) => [x[0], +k]),
   );
 
-  const kits=new Map();
+  const kits=new Map(),archives=new Map();
   for (const [path,k,,o] of Object.values(D.quick||{})){
     if(o!=null||k!=="Архив")continue;
     const r=record(path),dir=path.slice(0,-base(path).length-1);
@@ -179,12 +191,22 @@ function buildProducts() {
           r.store || r.author || "",
         ])
       : path;
+    if(k==="Архив" && r.sha && !kit){
+      const fingerprint=r.sha+":"+n;
+      if(archives.has(fingerprint)){
+        const prior=map.get(archives.get(fingerprint));
+        (prior.copies ||= []).push(+id);
+        prior.key+=" "+path;
+        continue;
+      }
+      archives.set(fingerprint,key);
+    }
     if (!map.has(key))
       map.set(key, {
         name:
           r.title ||
           base(path)
-            .replace(/\.unitypackage$/i, "")
+            .replace(/\.(unitypackage|zip|7z|rar|tgz)$/i, "")
             .replace(/^vrmodels_store_/i, "")
             .replace(/[_+]/g, " "),
         cat: category(r),
@@ -543,7 +565,7 @@ function file(i) {
 }
 function groupStar(index) {
   let g = products[index],
-    paths = g.ids.map((i) => A[i][0]);
+    paths = g.ids.concat(g.copies||[]).map((i) => A[i][0]);
   starred = isStar(g)
     ? starred.filter((x) => !paths.includes(x))
     : starred.concat(paths);
@@ -631,8 +653,7 @@ function productCard(g) {
     ]
       .filter(Boolean)
       .join(" · ") ||
-      remote(g.store).name ||
-      "Unity Package",
+      (g.ids.some(i=>A[i][1]==="Архив") ? "Архив" : "Unity Package"),
     `<b>${size(g.bytes)}</b><p>${date(g.time).split(",")[0]}</p>`,
     starBtn(isStar(g), "groupStar(" + g.index + ")") +
       (!g.projectOnly && g.ids.every(i=>A[i][1]!=="Пакет") ? btn("Комплект","variants("+g.index+")","folder") : damaged
@@ -832,7 +853,7 @@ function assets() {
               X.matches?.[info(i).sha]?.items?.length,
           ))) &&
       (!tagFilter || g.tags.includes(tagFilter)) &&
-      match(g.key + " " + g.ids.map((i) => notes[A[i][0]]).join(" ")),
+      catalogueMatch(g),
   );
   let list = ordered(
     filtered.filter((g) => !catFilter || g.cat === catFilter),
@@ -897,7 +918,7 @@ function avatarList() {
       ? [...pub.values()].filter((r) =>
           match([r.name, r.id, ...r.refs.map(([i]) => P[i].path)].join(" ")),
         )
-      : models.filter((g) => match(g.key));
+      : models.filter(catalogueMatch);
   return (
     title(
       "Аватары",

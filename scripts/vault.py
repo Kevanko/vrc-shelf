@@ -199,7 +199,7 @@ def switch(token):
             redirects[str(src)]=moved
     save(newhome/"redirects.json",redirects)
     save(newhome/'origins.json',originals)
-    for name in ('sources.json','mounted.json','verified-products.json','public.json'):
+    for name in ('sources.json','discovery.json','mounted.json','verified-products.json','public.json'):
         if (HOME/name).is_file():shutil.copyfile(HOME/name,newhome/name)
     owned=load(HOME/'shortcuts.json')
     for link,digest in owned.values():

@@ -93,6 +93,39 @@ class LayoutTests(unittest.TestCase):
             _,home=setup_library.prepare(target)
             self.assertEqual(vault.load(home/"origins.json")[str(target/self.project.relative_to(self.root))],str(self.project))
 
+    def test_discovered_items_only(self):
+        import diskscan, sources, drives
+        disk=self.base/"Disk"
+        project=disk/"Example"
+        (project/"Assets").mkdir(parents=True)
+        (project/"ProjectSettings").mkdir()
+        (project/"ProjectSettings/ProjectVersion.txt").write_text("test")
+        (project/"Assets/nested.unitypackage").touch()
+        (disk/"Temp").mkdir()
+        (disk/"Temp/cache.unitypackage").touch()
+        package=disk/"Kits"/"Asset.unitypackage"
+        package.parent.mkdir()
+        package.write_bytes(b"fixture")
+        (disk/"ignore.zip").touch()
+        paths,errors=diskscan.scan(self.base,[self.root,self.cache])
+        self.assertEqual(errors,0)
+        self.assertEqual(set(paths),{project,package})
+        self.assertIsNone(diskscan.scan(disk,[],lambda *_:False))
+        with patch.multiple(sources,ROOT=self.root,HOME=self.cache,PATH=self.cache/"sources.json"),patch.multiple(drives,ROOT=self.root,MANAGED=self.managed,HOME=self.cache):
+            layout.save(self.cache/"discovery.json",list(map(str,paths)))
+            self.assertIn(package,list(library.candidates()))
+            index={"info":{"projects":[{"path":str(project)}]}}
+            (self.cache/"index.json").write_text(json.dumps(index)[:-1]+',"items":[\n]}',encoding="utf8")
+            layout.save(self.cache/"catalog.json",{str(package):{"sha":library.sha(package),"category":"Other"}})
+            self.assertEqual(layout.run("external")["links"],2)
+            self.assertEqual(layout.run("external")["links"],0)
+            self.assertTrue(package.exists() and project.exists())
+            exists=Path.exists
+            with patch.object(Path,"exists",lambda p: p!=Path.cwd()/".git" and exists(p)):
+                self.check_merge(drives,self.root)
+            self.assertTrue((disk/"ignore.zip").exists())
+            self.assertEqual(sources.discoveries(),[])
+
     def test_merge(self):
         import drives,sources
         target=self.base/"disk"

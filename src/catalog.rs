@@ -626,6 +626,63 @@ pub fn scan(root: &Path, app: &App) -> Value {
             s.visit(extra, None, 0);
             scanned.push(extra.to_owned());
         }
+        let mut unique = std::collections::HashSet::new();
+        for name in read(&home().join("discovery.json"))
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+        {
+            let path = Path::new(name);
+            if !path.is_absolute()
+                || path.parent().is_none()
+                || path
+                    .components()
+                    .any(|c| matches!(c, std::path::Component::ParentDir))
+                || scanned
+                    .iter()
+                    .any(|p| path.starts_with(p) || p.starts_with(path))
+                || !unique.insert(path.to_owned())
+                || path.ancestors().any(|p| {
+                    fs::symlink_metadata(p).map_or(true, |m| {
+                        #[cfg(windows)]
+                        {
+                            use std::os::windows::fs::MetadataExt;
+                            m.file_attributes() & 0x400 != 0
+                        }
+                        #[cfg(not(windows))]
+                        {
+                            m.is_symlink()
+                        }
+                    })
+                })
+                || path
+                    .ancestors()
+                    .skip(1)
+                    .any(|p| p.join("ProjectSettings/ProjectVersion.txt").exists())
+            {
+                continue;
+            }
+            if path.join("Assets").is_dir()
+                && path.join("ProjectSettings/ProjectVersion.txt").is_file()
+            {
+                s.visit(path, None, 0);
+            } else if path.is_file()
+                && kind(path) == "Пакет"
+                && !Path::new(&format!("{name}.meta")).exists()
+            {
+                if let Ok(m) = path.metadata() {
+                    let date = m
+                        .modified()
+                        .ok()
+                        .and_then(|v| v.duration_since(SystemTime::UNIX_EPOCH).ok())
+                        .map(|v| v.as_secs())
+                        .unwrap_or_default();
+                    s.items.push(json!([path, kind(path), m.len(), null, date]));
+                    s.seen += 1;
+                }
+            }
+        }
     }
     if !cfg!(test) {
         sessions(&mut s.projects);

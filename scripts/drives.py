@@ -88,6 +88,7 @@ def allowed(project,base):
 def preview(root):
     import layout
     root=Path(root)
+    exact=set(sources.found())
     bases=[ROOT,*sources.active()]
     if root not in bases and any(root.is_relative_to(b) or b.is_relative_to(root) for b in bases):
         raise ValueError("Выбери другую папку вне уже подключённых каталогов.")
@@ -118,7 +119,7 @@ def preview(root):
     needed=0
     for p,group,kind,blocked in candidates:
         if p.is_relative_to(dest):continue
-        parent=next((base for base in bases if p.is_relative_to(base)),None)
+        parent=p.parent if p in exact else next((base for base in bases if p.is_relative_to(base)),None)
         target=dest/group/p.name
         try:
             if not parent or p==parent or not p.exists() or p.resolve()!=p or blocked:
@@ -130,7 +131,7 @@ def preview(root):
             else:
                 if Path(str(p)+".meta").exists() or any((d/"ProjectSettings/ProjectVersion.txt").exists() for d in p.parents):
                     raise ValueError("Часть проекта")
-                if p.parent!=parent and not p.is_relative_to(MANAGED/"Assets") and any(x.suffix.lower() not in (".unitypackage",".zip",".rar",".7z",".lnk",".ini") for x in p.parent.iterdir()):
+                if (p.parent!=parent or p in exact) and not p.is_relative_to(MANAGED/"Assets") and any(x.suffix.lower() not in (".unitypackage",".zip",".rar",".7z",".lnk",".ini") for x in p.parent.iterdir()):
                     raise ValueError("Возможный комплект с исходниками")
                 if p.is_relative_to(MANAGED/"Assets") and len(p.relative_to(MANAGED).parts)>4:
                     raise ValueError("Комплект с исходниками")
@@ -194,6 +195,7 @@ def apply():
     root=Path(plan["root"])
     if not sources.supports(root):raise ValueError("Диск недоступен")
     if plan["needed"]+64*1024**2>shutil.disk_usage(root).free:raise ValueError("Недостаточно места")
+    exact=set(sources.found())
     bases=[ROOT,*sources.active()]
     if root not in bases and any(root.is_relative_to(b) or b.is_relative_to(root) for b in bases):raise ValueError("Список папок изменился")
     if any((p/"ProjectSettings/ProjectVersion.txt").exists() for p in (root,*root.parents)):
@@ -205,7 +207,7 @@ def apply():
     if not plan.get("items"):return 0
     for item in plan["items"]:
         src,dst=Path(item["src"]),Path(item["dst"])
-        base=next((b for b in bases if src.is_relative_to(b) and src!=b),None)
+        base=src.parent if src in exact else next((b for b in bases if src.is_relative_to(b) and src!=b),None)
         if not base or src.resolve()!=src or dst.resolve()!=dst or any((d/"ProjectSettings/ProjectVersion.txt").exists() for d in (*src.parents,*dst.parents)) or ".." in src.parts+dst.parts or not dst.is_relative_to(root/"VRC Shelf") or dst.name!=src.name or src.is_relative_to(root/"VRC Shelf"):
             raise ValueError("Недопустимый путь")
         if item["kind"] not in ("package","project"):raise ValueError("Неверный тип файла")
@@ -223,9 +225,13 @@ def apply():
             link=Path(prev[0])
             if link.suffix==".lnk" and link.is_relative_to(MANAGED) and link.resolve()==link and link.is_file() and sha(link)==prev[1]:
                 link.unlink()
+            elif os.name=="posix" and link.is_relative_to(MANAGED) and ".." not in link.parts and link.parent.resolve()==link.parent and link.is_symlink() and link.readlink()==src:
+                link.unlink()
             save(HOME/"shortcuts.json",owned)
         redirects[str(src)]=str(dst)
         save(HOME/"redirects.json",redirects)
+        if src in exact:
+            save(HOME/"discovery.json",[str(p) for p in sources.discoveries() if p!=src])
         moved+=1
     return moved
 

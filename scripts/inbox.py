@@ -190,7 +190,7 @@ if __name__=='__main__':
                     organizer.run("links")
                 flag.unlink()
             else:result=False
-        elif mode in ('choose','sources','attach') or mode.startswith('detach-'):
+        elif mode in ('choose','sources','attach','discover') or mode.startswith('detach-'):
             import sources
             result=sources.manage(mode)
         elif mode in ('external','location','layout','links','relocate'):

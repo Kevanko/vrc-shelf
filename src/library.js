@@ -273,11 +273,11 @@ async function sourceRows() {
     if (target) target.textContent = e.message;
   }
 }
-async function editSource(key) {
+async function editSource(key, mode = "attach") {
   if (busy || indexingLibrary || inboxBusy)
     return toast("Дождись обновления библиотеки");
   try {
-    const result = await api("inbox/" + (key ? "detach-" + key : "attach"));
+    const result = await api("inbox/" + (key ? "detach-" + key : mode));
     if (result === false) return;
     await sourceRows();
     toast(
@@ -309,6 +309,7 @@ function settings() {
  <p>Проекты и ассеты появятся в библиотеке. На основном диске создаются только ярлыки.</p>
  <div id="sourceList"></div>
  <button class="primary" onclick="editSource()">${icon("plus")} Подключить папку</button>
+ <button onclick="editSource(null,'discover')">Найти на диске…</button>
  <label class="prefRow"><div class="space"><b>Системные уведомления</b><p>Готовность библиотеки, создание ярлыков и перенос файлов.</p></div><span class="shelfSwitch"><input type="checkbox" onchange="localStorage.silentShelf=this.checked?'0':'1'" ${localStorage.silentShelf==="1"?"":"checked"}></span></label>
  <label class="prefRow"><div class="space"><b>Сворачивать в трей при закрытии</b><p>Щелчок по значку открывает Shelf. Выход — через правую кнопку.</p></div><span class="shelfSwitch"><input type="checkbox" id="trayMode" onchange="api('closeMode/'+(this.checked?'tray':'exit'))"></span></label>
  <h3>${icon("history")} Автобекапы</h3>
@@ -611,12 +612,26 @@ m.addEventListener("keydown", (e) => {
     slideArt(e.key === "ArrowLeft" ? -1 : 1);
   }
 });
+function distributionPicker(i,group){
+  if(!group||group.ids.length<2)return "";
+  const label=group.kit?"Файл комплекта":"Версия или вариант";
+  return `<label class="versionPick"><span>${icon("layers",16)} ${label} · ${group.ids.length}</span><select aria-label="${label}" title="Выбрать другой файл" onchange="details(Number(this.value))">${group.ids.map(j=>{
+    const f=base(A[j][0]),v=info(j).version;
+    const prefix=v&&!normalized(f).includes(normalized(v))?v+" · ":"";
+    return '<option value="'+j+'" '+(i==j?'selected':'')+'>'+esc(prefix+f+" · "+size(A[j][2]))+'</option>';
+  }).join("")}</select></label>`;
+}
+async function copyAssetPath(i){
+  const text=A[i][0];
+  try{await navigator.clipboard.writeText(text);toast("Путь скопирован")}
+  catch{const input=document.createElement("textarea");input.value=text;m.appendChild(input);input.select();const ok=document.execCommand("copy");input.remove();toast(ok?"Путь скопирован":"Выдели путь и нажми Ctrl+C")}
+}
 function details(i) {
   const [path, k, n, o, t] = A[i],
     r = info(i),
     s = remote(r.store),
     family = products.find(
-      (g) => !g.projectOnly && g.ids.length > 1 && g.ids.includes(+i),
+      (g) => !g.projectOnly && (g.ids.includes(+i)||g.copies?.includes(+i)),
     ),
     pack = k === "Пакет" && o == null,
     canDelete =
@@ -630,6 +645,7 @@ function details(i) {
     `<div class="assetSheet" data-path="${esc(path)}"><div class="visual">${gallery(i)}
  <div class="tools">${(pack && r.hasMesh!==false) || /\.fbx$/i.test(path) ? B("3D-превью", "viewer", "box") : ""}${link(s.url||r.page, attribution(r).market||"Gumroad")}</div></div>
  <div class="facts"><div class="tools"><span class="pill">${esc(category(r) || k)}</span><b>${esc(attribution(r).maker || "")}</b><span class="space"></span>${starBtn(starred.includes(path), "toggleStar(" + i + ");details(" + i + ")")}</div>
+ ${distributionPicker(i,family)}
  <h3>${esc(r.bases?.join(" · ") || "")}</h3>
  <div class="statline">${[
    [size(n), "Размер"],
@@ -644,12 +660,12 @@ function details(i) {
  ${s.version ? `<p>У автора · ${esc(s.version)} ${newer(s.version, r.version) ? " · Есть обновление" : ""}</p>` : ""}
  <p class="blurb">${esc(r.description || s.desc || "")}</p>
  ${r.broken && k!=="Архив" ? '<p role="alert">Файл не прошёл проверку целостности. Выбери другую версию или замени повреждённый файл.</p>' : ""}
- ${family ? '<label>'+(family.kit?"Файл комплекта":"Версия или вариант")+'<select class="fileVersion" onchange="details(Number(this.value))">'+family.ids.map(j=>'<option value="'+j+'" '+(i==j?'selected':'')+'>'+esc([info(j).version,base(A[j][0]),size(A[j][2])].filter(Boolean).join(" · "))+'</option>').join("")+'</select></label>' : ""}
  <div id="kitFiles"></div>
  <label class="noteEditor">${icon("pencil", 15)} Заметка<textarea onchange="noteSave(${i},this)" maxlength="1200" placeholder="Описание, особенности установки…">${esc(notes[path] || "")}</textarea></label>
  ${r.sha || r.customKey ? `<input class="tagInput" value="${esc((r.tags || []).join(", "))}" placeholder="Теги через запятую" onchange="tagSave(${i},this)">` : ""}
  </div></div>
- <div class="filePlace"><strong>${esc(formatName(path))}</strong> · ${date(t)}<div>${esc(path)}</div></div>
+ <div class="filePlace"><div class="pathHeader">Расположение файла <span>${date(t)}</span></div><div class="pathLine"><code>${esc(path)}</code>${btn("Копировать путь","copyAssetPath("+i+")","", "copyFile")}</div>
+ ${family?.copies?.length?'<details><summary>Другие расположения · '+family.copies.length+'</summary>'+family.copies.map(j=>'<div class="pathLine"><code>'+esc(A[j][0])+'</code>'+btn("Показать в папке","api(\'show/"+j+"\')","folder","",true)+'</div>').join("")+'</details>':""}</div>
  <div class="sheetActions">
  ${btn("Показать в папке", "api('show/" + i + "')", "folder","",true)}
  ${["Пакет","Архив"].includes(k) ? btn("Состав","inspect("+i+")","layers","",true) : ""}

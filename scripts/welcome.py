@@ -35,6 +35,8 @@ def select(app):
         return tk.Button(parent,text=text,command=command,bg=accent if primary else panel,fg=bg if primary else fg,activebackground="#9986ef",relief="flat",cursor="hand2",font=("Segoe UI",11,"bold" if primary else "normal"),padx=14,pady=7,borderwidth=0)
     root=Path.home()/"VRC Library"
     other=[]
+    found=[]
+    cloud=[]
     move=tk.BooleanVar(value=False)
     result=[]
     def clear():
@@ -45,6 +47,8 @@ def select(app):
         folder=filedialog.askdirectory(parent=app,title="Основная папка")
         if folder:
             root=Path(folder)
+            found.clear()
+            cloud.clear()
             other[:]=[p for p in other if not root.is_relative_to(p) and not p.is_relative_to(root)]
             first()
     def first():
@@ -59,10 +63,25 @@ def select(app):
         selected=filedialog.askdirectory(parent=app,mustexist=True,title="Дополнительные проекты и ассеты")
         if not selected:return
         p=Path(selected)
-        if p.parent==p or p.resolve()!=p or any(p.is_relative_to(r) or r.is_relative_to(p) for r in [root,*other]) or any((r/"ProjectSettings/ProjectVersion.txt").exists() for r in p.parents):
+        if p.parent==p or p.resolve()!=p or any(p.is_relative_to(r) or r.is_relative_to(p) for r in [root,*other,*cloud]) or any((r/"ProjectSettings/ProjectVersion.txt").exists() for r in p.parents):
             messagebox.showwarning("VRC Shelf","Выбери отдельную папку вне уже подключённых путей.",parent=app)
             return
         other.append(p)
+        second()
+    def discover():
+        import diskscan
+        items=diskscan.choose(app,[root,*other,*cloud])
+        found[:]=list(dict.fromkeys(found+items))
+        second()
+    def drive():
+        if cloud:cloud.clear()
+        else:
+            folder=filedialog.askdirectory(parent=app,mustexist=True,title="Отдельная папка в подключённом Google Drive")
+            if not folder:return
+            p=Path(folder)
+            if p.parent==p or p.resolve()!=p or any(p.is_relative_to(r) or r.is_relative_to(p) for r in [root,*other,*found]) or any((r/"ProjectSettings/ProjectVersion.txt").exists() for r in (p,*p.parents)):
+                return messagebox.showwarning("VRC Shelf","Выбери отдельную папку вне проектов и библиотеки.",parent=app)
+            cloud.append(p)
         second()
     def finish():
         try:
@@ -75,6 +94,15 @@ def select(app):
                 tmp=file.with_suffix(".next")
                 tmp.write_text(json.dumps(paths),"utf8")
                 tmp.replace(file)
+            if found:
+                file=home/"discovery.json"
+                previous=json.loads(file.read_text("utf8")) if file.exists() else []
+                paths=list(dict.fromkeys(previous+[str(p) for p in found if not any(p.is_relative_to(r) for r in other)]))
+                tmp=file.with_suffix(".next")
+                tmp.write_text(json.dumps(paths),"utf8")
+                tmp.replace(file)
+            if cloud:
+                (home/"mounted.json").write_text(json.dumps(dict(root=str(cloud[0]),auto=False)),"utf8")
             (home/"welcome").write_text("preview" if move.get() else "links",encoding="ascii")
             result.append(str(selected))
             app.quit()
@@ -89,7 +117,17 @@ def select(app):
             box=tk.Listbox(content,bg=panel,fg=fg,relief="flat",height=3,font=("Segoe UI",10),selectbackground="#584690")
             for p in other:box.insert("end",str(p))
             box.pack(fill="x")
-        button(content,"+  Подключить папку",attach).pack(anchor="w",pady=6)
+        row=tk.Frame(content,bg=bg)
+        row.pack(fill="x",pady=6)
+        button(row,"Найти на диске…",discover,True).pack(side="left")
+        button(row,"+ Папка",attach).pack(side="left",padx=6)
+        button(row,"Отключить Drive" if cloud else "+ Google Drive",drive).pack(side="left")
+        if cloud:label(content,str(cloud[0]),10,accent).pack(fill="x")
+        if found:
+            def reset():
+                found.clear()
+                second()
+            button(content,f"Выбрано на диске · {len(found)}    × Сбросить",reset).pack(anchor="w")
         if other:
             def remove():
                 if box.curselection():other.pop(box.curselection()[0]);second()
@@ -100,7 +138,7 @@ def select(app):
         button(footer,"Открыть библиотеку",finish,True).pack(side="right")
     first()
     app.protocol("WM_DELETE_WINDOW",app.quit)
-    app.geometry("640x580")
+    app.minsize(640,550)
     app.deiconify()
     app.mainloop()
     app.withdraw()

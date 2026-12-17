@@ -68,6 +68,7 @@ pub fn inbox(mode: &str, paths: &[PathBuf]) -> Result<Value, String> {
             | "choose"
             | "external"
             | "attach"
+            | "discover"
             | "sources"
             | "disks"
             | "destination"

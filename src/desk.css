@@ -1116,7 +1116,7 @@ body .row.batch {
 
 .filePlace{font-size:13px;color:#c2bfdc;overflow-wrap:anywhere;user-select:text;padding:12px 0}
 .filePlace div{margin-top:5px;color:#a8adc2}
-.fileVersion{display:block;width:100%;margin:6px 0}
+
 .treeRow{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:0;border-bottom:1px solid #ffffff0f;padding:9px 5px;background:none}
 .treeRow img{width:42px;height:42px;object-fit:contain}
 .treeRow svg,#kitPath span{color:#bcafff}
@@ -1125,3 +1125,13 @@ body .row.batch {
 .sheetActions{position:sticky;bottom:0;background:#171922;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0;z-index:3}
 
 .filePlace{padding:10px 24px}.source{overflow:hidden!important;overflow-wrap:anywhere;line-height:1.45}
+
+.assetSheet .facts .versionPick{display:grid;gap:7px;margin:12px 0 8px;min-width:0;color:#d4cbff;font-size:14px;font-weight:600;letter-spacing:normal;text-transform:none}
+.versionPick span,.pathLine,.pathHeader{display:flex;align-items:center;gap:8px}
+.assetSheet .versionPick select{width:100%;min-width:0;height:44px;background:#28253f;border:1px solid #9485e9;border-radius:9px;color:#f6f4ff;font:500 14px "Segoe UI",sans-serif;cursor:pointer;padding:0 12px;appearance:auto}
+.versionPick select:hover{background:#353053}
+.filePlace .pathHeader{color:#e4e6f4;font-weight:600}
+.pathHeader span{margin-left:auto;color:#aab1c4;font-weight:400}
+.pathLine code{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;color:#c5cde4;font:13px/1.55 Consolas,monospace}
+.filePlace .copyFile{color:#c6bbff;background:#262641;padding:7px 10px}
+.filePlace details{margin-top:7px}

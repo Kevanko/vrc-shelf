@@ -35,9 +35,11 @@ def movable_project(p, recorded):
 
 def plan(external_only=False):
     from sources import active
+    from sources import found
+    exact=set(found())
     extra=active()
     def include(p):
-        return (not external_only and p.is_relative_to(ROOT)) or any(p.is_relative_to(d) for d in extra)
+        return p in exact or (not external_only and p.is_relative_to(ROOT)) or any(p.is_relative_to(d) for d in extra)
 
     with (HOME / "index.json").open("rb") as stream:
         info = json.loads(stream.readline().split(b',"items":[', 1)[0] + b'}')["info"]
@@ -123,7 +125,8 @@ foreach($pair in (Get-Content -LiteralPath $env:SHELF_LINKS -Raw -Encoding UTF8 
 def run(mode):
     if mode=="external":
         from sources import active
-        if not active():return dict(moved=0,links=0)
+        from sources import discoveries
+        if not active() and not discoveries():return dict(moved=0,links=0)
     if mode=="location":
         os.startfile(MANAGED) if os.name=="nt" else subprocess.Popen(["xdg-open",str(MANAGED)])
         return True

@@ -26,7 +26,7 @@ def main():
         shutil.copy(ROOT/'packaging/vrc-get-LICENSE.txt',bin)
         subprocess.run(['/usr/bin/python3','-m','pip','install','--only-binary=:all:','--no-compile','--target',scripts,'assimp_py==1.2.0','moderngl==5.12.0'],check=True)
         (root/'DEBIAN/control').write_text("""Package: vrc-shelf
-Version: 0.18.0
+Version: 0.18.2
 Architecture: amd64
 Maintainer: VRC Shelf <vrc-shelf@users.noreply.github.com>
 Section: utils
@@ -42,5 +42,5 @@ Icon=vrc-shelf
 Categories=Utility;Graphics;
 Terminal=false
 """)
-        subprocess.run(['dpkg-deb','--build','--root-owner-group',root,out/'vrc-shelf_0.18.0_amd64.deb'],check=True)
+        subprocess.run(['dpkg-deb','--build','--root-owner-group',root,out/'vrc-shelf_0.18.2_amd64.deb'],check=True)
 if __name__=='__main__':main()

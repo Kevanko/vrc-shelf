@@ -27,6 +27,22 @@ def active():
     return result
 
 
+def discoveries():
+    data=load(HOME/"discovery.json")
+    return [Path(p) for p in data if isinstance(p,str)] if isinstance(data,list) else []
+
+
+def found():
+    bases=[ROOT,*active()]
+    for p in discoveries():
+        if not p.is_absolute() or p.parent==p or ".." in p.parts or any(p.is_relative_to(b) or b.is_relative_to(p) for b in bases):continue
+        try:
+            if p.resolve()!=p or any((d/"ProjectSettings/ProjectVersion.txt").exists() for d in p.parents):continue
+            if (p.suffix.lower()==".unitypackage" and p.is_file() and not Path(str(p)+".meta").exists()) or ((p/"Assets").is_dir() and (p/"ProjectSettings/ProjectVersion.txt").is_file()):
+                yield p
+        except OSError:continue
+
+
 def add(p):
     p=Path(p).absolute()
     if not supports(p):
@@ -41,11 +57,12 @@ def add(p):
 def detach(key):
     current=roots()
     removed=next((p for p in current if identifier(p)==key),None)
-    if not removed:
+    batch=set(discoveries()) if key=="discovery" else set()
+    if not removed and not batch:
         raise ValueError("Обнови список папок.")
     owned=load(HOME/"shortcuts.json")
     for src,(name,digest) in list(owned.items()):
-        if not Path(src).is_relative_to(removed):
+        if not (Path(src).is_relative_to(removed) if removed else Path(src) in batch and not any(Path(src).is_relative_to(r) for r in current)):
             continue
         link=Path(name)
         if link.is_relative_to(ROOT/"VRC Shelf") and ".." not in link.parts and link.parent.resolve()==link.parent:
@@ -58,7 +75,8 @@ def detach(key):
                 link.unlink()
         del owned[src]
     save(HOME/"shortcuts.json",owned)
-    save(PATH,[str(p) for p in current if p!=removed])
+    if batch:save(HOME/"discovery.json",[])
+    else:save(PATH,[str(p) for p in current if p!=removed])
 
 
 def identifier(p):
@@ -68,6 +86,16 @@ def identifier(p):
 def manage(mode):
     if mode.startswith("detach-"):
         detach(mode[7:])
+    elif mode=="discover":
+        import tkinter,diskscan
+        app=tkinter.Tk()
+        app.withdraw()
+        cloud=load(HOME/"mounted.json").get("root")
+        prev=discoveries()
+        try:items=diskscan.choose(app,[ROOT,*roots(),*([Path(cloud)] if cloud else [])])
+        finally:app.destroy()
+        if not items:return False
+        save(HOME/"discovery.json",list(map(str,dict.fromkeys(prev+items))))
     elif mode in ("attach","choose"):
         from tkinter import Tk,filedialog
         app=Tk()
@@ -90,4 +118,7 @@ def manage(mode):
             tmp.replace(CONFIG/"root.txt")
             return str(root)
     available=active()
-    return [dict(path=str(p),key=identifier(p),available=p in available) for p in roots()]
+    rows=[dict(path=str(p),key=identifier(p),available=p in available) for p in roots()]
+    if discoveries():
+        rows.append(dict(path=f"Поиск на диске · доступно {sum(1 for _ in found())} из {len(discoveries())}",key="discovery",available=True))
+    return rows
