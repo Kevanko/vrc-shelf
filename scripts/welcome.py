@@ -172,25 +172,26 @@ def wizard(app,excluded):
         selected=[p for p,v in volumes.items() if v.get()]
         skip=[*(excluded or []),*([cloud] if cloud else [])]
         def work(token):
-            last=0
-            failures=0
-            def progress(path,total):
-                nonlocal last
-                if time.monotonic()-last>.15:
-                    events.put((token,"progress",(path,total)))
-                    last=time.monotonic()
-                return not token.is_set()
+            from concurrent.futures import ThreadPoolExecutor
+            def walk(p):
+                last=0
+                def progress(path,total):
+                    nonlocal last
+                    if time.monotonic()-last>.25:
+                        events.put((token,"progress",(path,total)))
+                        last=time.monotonic()
+                    return not token.is_set()
+                if token.is_set():return 0
+                try:
+                    data=diskscan.scan(p,skip,progress,lambda item:events.put((token,"item",item)))
+                    return data[1] if data else 0
+                except (ValueError,OSError):return 1
             try:
-                for p in selected:
-                    if token.is_set():break
-                    try:
-                        data=diskscan.scan(p,skip,progress,lambda item:events.put((token,"item",item)))
-                        if data:failures+=data[1]
-                    except (ValueError,OSError):failures+=1
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    failures=sum(pool.map(walk,selected))
+                events.put((token,"done",failures))
             except Exception as exc:
                 events.put((token,"error",str(exc)))
-                return
-            events.put((token,"done",failures))
         threading.Thread(target=work,args=(stop,),daemon=True).start()
     seen=set()
     def poll():
@@ -208,7 +209,7 @@ def wizard(app,excluded):
                 box.insert("end",f"  {kind}    {data.name}     ·     {data.parent}")
                 if auto:box.selection_set("end")
             elif event=="progress":
-                location.configure(text=str(data[0])[-78:])
+                location.configure(text=f"Поиск на {data[0].anchor}   ·   {str(data[0])[-66:]}")
                 heading.configure(text=f"Идёт поиск  ·  {len(paths)}")
             else:
                 changed()
