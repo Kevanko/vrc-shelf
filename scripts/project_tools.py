@@ -131,7 +131,7 @@ def run(root,req):
     if op=='register':
         p=Path(req['path'])
         check(p.is_absolute() and p.resolve()==p and t.digest(p/'package.json')==req['hash'],'Папка пакета изменилась')
-        proc=subprocess.run([str(Path(__file__).resolve().parent.parent/'outputs/vrc-get.exe'),'user-package','add',str(p)],capture_output=True,creationflags=0x08000000)
+        proc=subprocess.run([str(Path(__file__).resolve().parent.parent/'outputs/vrc-get.exe'),'user-package','add',str(p)],capture_output=True,creationflags=0x08000000 if os.name=="nt" else 0)
         check(not proc.returncode,'Не удалось подключить папку. Проверь, добавлена ли она уже в VCC.')
         return True
     check(root and (root/'ProjectSettings/ProjectVersion.txt').is_file(),'Нет проекта')

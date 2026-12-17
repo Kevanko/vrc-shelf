@@ -1,5 +1,8 @@
 use std::{env, path::PathBuf, process::Command};
 fn main() {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
     println!("cargo:rerun-if-changed=src/shelf.ico");
     println!("cargo:rerun-if-changed=src/app.rc");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("shelf.res");

@@ -1,6 +1,7 @@
 use super::*;
 use semver::Version;
 use std::collections::BTreeMap;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 
@@ -44,10 +45,14 @@ pub fn inbox(mode: &str, paths: &[PathBuf]) -> Result<Value, String> {
         } else {
             &managed().join("Projects")
         };
-        Command::new("explorer.exe")
-            .arg(root)
-            .spawn()
-            .map_err(|e| e.to_string())?;
+        Command::new(if cfg!(windows) {
+            "explorer.exe"
+        } else {
+            "xdg-open"
+        })
+        .arg(root)
+        .spawn()
+        .map_err(|e| e.to_string())?;
         return Ok(json!(true));
     }
     if matches!(
@@ -474,10 +479,14 @@ pub fn open(url: &str) -> Result<Value, String> {
     if url.contains(['"', '\\', '\n', '\r', ' ']) {
         return Err("Некорректный адрес".into());
     }
-    Command::new("explorer.exe")
-        .arg(url)
-        .spawn()
-        .map_err(|e| e.to_string())?;
+    Command::new(if cfg!(windows) {
+        "explorer.exe"
+    } else {
+        "xdg-open"
+    })
+    .arg(url)
+    .spawn()
+    .map_err(|e| e.to_string())?;
     Ok(json!(true))
 }
 
@@ -687,7 +696,9 @@ pub fn matches() -> Value {
     Value::Object(map)
 }
 pub fn asset_worker(path: &str, op: &str, arg: &str) -> Result<Vec<u8>, String> {
-    let file = if op == "mesh" {
+    let file = if op == "kit" {
+        "kit.py"
+    } else if op == "mesh" {
         "mesh.py"
     } else {
         "discover.py"

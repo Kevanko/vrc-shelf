@@ -163,7 +163,7 @@ function buildProducts() {
   let map = new Map();
   for (const [id, [path, k, n, o, t]] of Object.entries(D.quick || {})) {
     let r = record(path);
-    if (k !== "Пакет" || o != null || !r) continue;
+    if (!["Пакет","Архив"].includes(k) || o != null || !r) continue;
     let key = r.title
       ? JSON.stringify([
           category(r),
@@ -583,16 +583,7 @@ function productCard(g) {
       }
     }
   const full = [...states].filter(([, state]) => state === "full");
-  const partial = [...states].filter(
-    ([, state]) => state === "part" || state === "conflict",
-  );
-  const statusTag = (rows, label, cls) =>
-    rows.length
-      ? `<span class="installState ${cls}" title="${esc(rows.map(([j]) => P[j].name).join(", "))}">${cls === "complete" ? installTick : ""}${label}${mode === "project" ? "" : " · " + rows.length}</span>`
-      : "";
-  const stamp =
-    statusTag(full, "Импортировано", "complete") +
-    statusTag(partial, "Частично", "partial");
+  const stamp = "";
   let version = g.versions[0],
     update = newer(remote(g.store).version, version);
   return item(
@@ -601,6 +592,7 @@ function productCard(g) {
     glyphFor(g.cat),
     [
       g.cat,
+      ...new Set(g.ids.map(i=>formatName(A[i][0]))),
       damaged && "Повреждён",
       !stamp && mode === "project" && g.seen.has(pid)
         ? g.name.startsWith("Poiyomi")
@@ -634,7 +626,7 @@ function productCard(g) {
       "Unity Package",
     `<b>${size(g.bytes)}</b><p>${date(g.time).split(",")[0]}</p>`,
     starBtn(isStar(g), "groupStar(" + g.index + ")") +
-      (damaged
+      (!g.projectOnly && g.ids.every(i=>A[i][1]!=="Пакет") ? btn("Состав","details("+g.ids[0]+")","folder") : damaged
         ? btn("Что случилось", "details(" + g.ids[0] + ")")
         : g.projectOnly
           ? btn("Префабы", "variants(" + g.index + ")", "folder")
@@ -649,7 +641,7 @@ function productCard(g) {
               "add",
             )),
     "variants(" + g.index + ")",
-    g.name + " · " + g.bases.join(", "),
+    A[g.ids[0]][0],
     stamp,
   );
 }
@@ -670,28 +662,8 @@ function projectFilesList(g) {
 }
 function variants(index) {
   if (products[index].projectOnly) return details(products[index].ids[0]);
-  let g = products[index],
-    s = remote(
-      info([...g.ids].sort((a, b) => fitScore(info(b)) - fitScore(info(a)))[0])
-        .store,
-    ),
-    featured = [...g.ids].sort(
-      (a, b) => fitScore(info(b)) - fitScore(info(a)),
-    )[0];
-  if (g.ids.length === 1) return details(g.ids[0]);
-  dialog(
-    g.name,
-    relatedKits(g.ids[0]) +
-      `<div class="familyGallery">${gallery(featured)}</div><div class="row"><div class="space"><b>${g.ids.length} вариантов · ${size(g.bytes)}</b><p>${esc(g.cat)}</p></div>${link(s.url, "У автора")}</div><p>${esc((s.desc || "").slice(0, 240))}</p>${evidencePanel(info(g.ids[0]))}<h3>Выбери пакет</h3>` +
-      [...g.ids]
-        .sort((a, b) => fitScore(info(b)) - fitScore(info(a)))
-        .map((i) => {
-          let r = info(i);
-          return `<div class="line">${assetImg(i) ? '<div class="thumb"><img src="' + esc(assetImg(i)) + '"></div>' : ""}<div class="space"><b>${esc([r.fit || r.bases.join(" · "), r.version].filter(Boolean).join(" · ") || pretty(i))}</b>${fitScore(r) === 2 ? ' <span class="pill accent">Версия проекта</span>' : ""}<p>${esc(base(A[i][0]))} · ${size(A[i][2])}</p></div>${btn("3D", "viewer(" + i + ")", "box") + btn("Подробнее", "details(" + i + ")")}${btn("Добавить в проект", "choose(" + i + ")", "plus", "add")}</div>`;
-        })
-        .join(""),
-  );
-  prepareSwipe();
+  const ids = [...products[index].ids];
+  details(ids.sort((a,b)=>fitScore(info(b))-fitScore(info(a)))[0]);
 }
 function modelPanel(p) {
   let b = projectBase(p);

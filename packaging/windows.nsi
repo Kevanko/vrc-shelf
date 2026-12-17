@@ -2,7 +2,7 @@ Unicode true
 RequestExecutionLevel user
 !include "MUI2.nsh"
 Name "VRC Shelf"
-OutFile "..\outputs\VRC-Shelf-Setup-0.17.0.exe"
+OutFile "..\outputs\VRC-Shelf-Setup-0.18.0.exe"
 InstallDir "$LOCALAPPDATA\Programs\VRC Shelf"
 SetCompressor /SOLID lzma
 SetCompressorDictSize 16
@@ -17,10 +17,10 @@ SetCompressorDictSize 16
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Russian"
-VIProductVersion "0.17.0.0"
+VIProductVersion "0.18.0.0"
 VIAddVersionKey "ProductName" "VRC Shelf"
 VIAddVersionKey "FileDescription" "VRC Shelf Setup"
-VIAddVersionKey "FileVersion" "0.17.0"
+VIAddVersionKey "FileVersion" "0.18.0"
 VIAddVersionKey "LegalCopyright" "VRC Shelf contributors"
 Section
  SetShellVarContext current
@@ -30,7 +30,7 @@ Section
  CreateShortcut "$SMPROGRAMS\VRC Shelf.lnk" "$INSTDIR\outputs\VRC Shelf.exe" "" "$INSTDIR\outputs\VRC Shelf.exe" 0
  CreateShortcut "$DESKTOP\VRC Shelf.lnk" "$INSTDIR\outputs\VRC Shelf.exe" "" "$INSTDIR\outputs\VRC Shelf.exe" 0
  WriteRegStr HKCU "${REG}" "DisplayName" "VRC Shelf"
- WriteRegStr HKCU "${REG}" "DisplayVersion" "0.17.0"
+ WriteRegStr HKCU "${REG}" "DisplayVersion" "0.18.0"
  WriteRegStr HKCU "${REG}" "DisplayIcon" "$INSTDIR\outputs\VRC Shelf.exe"
  WriteRegStr HKCU "${REG}" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "${REG}" "UninstallString" '"$INSTDIR\Uninstall.exe"'

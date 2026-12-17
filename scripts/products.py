@@ -147,6 +147,8 @@ def describe(p,row,ev):
         if store in STORES:
             row.update(store=store,reviewed=True,title=verified['title'],author=verified['author'],
                        bases=verified['bases'],category=verified['category'])
+    if p.suffix.lower()=='.zip' and p.with_suffix('.z02').exists() and not p.with_suffix('.z01').exists():
+        row['broken']=True
     return row
 def match_prefab_sets(rows,members):
     """Only inherit links for unambiguous complete sets, never shared helper prefabs."""

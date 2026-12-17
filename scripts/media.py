@@ -65,7 +65,7 @@ def get(url):
     if not url.startswith('https://') or not any(host==x or host.endswith('.'+x) for x in ('vrchat.com','vrchat.cloud','gumroad.com','gumroadusercontent.com','jinxxy.com','gumlet.io','jinxxycdn.com','jinxxy-cdn.com','nardoragon.com','cloudfront.net','imgix.net')):raise ValueError(host)
     return fetch_public(url)
 def fetch_public(url):
-    p=subprocess.run([os.environ['SystemRoot']+'/System32/curl.exe','-q','--proto','=https','--proto-redir','=https','--max-redirs','4','--max-time','14','--max-filesize','32000000','-fsSL','-A','VRCShelf/0.5 (Windows local library)',url],capture_output=True,creationflags=0x08000000)
+    p=subprocess.run([(os.environ['SystemRoot']+'/System32/curl.exe' if os.name=='nt' else 'curl'),'-q','--proto','=https','--proto-redir','=https','--max-redirs','4','--max-time','14','--max-filesize','32000000','-fsSL','-A','VRCShelf/0.5 (Windows local library)',url],capture_output=True,creationflags=0x08000000 if os.name=="nt" else 0)
     if p.returncode:raise ValueError(p.returncode)
     return p.stdout
 class Tags(HTMLParser):

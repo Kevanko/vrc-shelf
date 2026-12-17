@@ -1,5 +1,8 @@
+#[cfg(not(windows))]
+use super::CommandExt;
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 use std::{
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
     sync::OnceLock,
@@ -13,6 +16,9 @@ pub fn managed() -> &'static Path {
     MANAGED.get_or_init(|| library_root().join("VRC Shelf"))
 }
 pub fn python() -> PathBuf {
+    if cfg!(target_os = "linux") {
+        return PathBuf::from("/usr/bin/python3");
+    }
     let embedded = std::env::current_exe()
         .unwrap()
         .with_file_name("../runtime/python.exe");
@@ -29,6 +35,20 @@ pub fn python() -> PathBuf {
     }
 }
 pub fn start() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        let config = PathBuf::from(std::env::var_os("HOME").unwrap()).join(".config");
+        std::env::set_var("APPDATA", &config);
+        std::env::set_var("LOCALAPPDATA", &config);
+        std::env::set_var(
+            "SHELF_7Z",
+            if Path::new("/usr/bin/7zz").exists() {
+                "7zz"
+            } else {
+                "7z"
+            },
+        );
+    }
     let zip = std::env::current_exe().unwrap().with_file_name("7z.exe");
     if zip.is_file() {
         std::env::set_var("SHELF_7Z", zip);

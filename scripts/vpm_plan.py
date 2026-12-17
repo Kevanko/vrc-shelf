@@ -116,7 +116,7 @@ def preview(root,text):
                 if '-' in v:cmd.append('--prerelease')
                 cmd.append('--yes')
             cmd.extend(['--no-update','--project',str(stage)])
-            proc=subprocess.run(cmd,capture_output=True,timeout=120,creationflags=0x08000000)
+            proc=subprocess.run(cmd,capture_output=True,timeout=120,creationflags=0x08000000 if os.name=="nt" else 0)
             output=(proc.stdout+proc.stderr).decode('utf8','replace')
             if proc.returncode:
                 problems.append((k or 'VPM')+' · не удалось собрать план. Проверь доступность источника и совместимость версий.')

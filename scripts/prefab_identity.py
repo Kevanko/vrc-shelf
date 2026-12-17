@@ -9,7 +9,7 @@ PRODUCT=re.compile(rb'https://(?:[a-zA-Z0-9_-]+\.gumroad\.com/l/[\w-]+|jinxxy\.c
 NOISE=re.compile(r'(?i)^(?:armature|root|avatar|camera|cube|sphere|end|body|default|gameobject|plane|light|hips|head|chest|spine|neck|empty|.*(?:finger|shoulder|thigh|calf|hand|toe|elbow|wrist|twist|upperarm|forearm|foot)[._ -]?[lr]?)\d*$')
 def extract(path):
     paths={};objects={};links=set();used=0
-    with tarfile.open(path,'r:*',stream=True) as ar:
+    with tarfile.open(path,'r:*',**({'stream':True} if sys.version_info>=(3,13) else {})) as ar:
         for i,m in enumerate(ar):
             if i>180000 or m.offset>10*1024**3:raise ValueError('limit')
             if not m.isfile():continue

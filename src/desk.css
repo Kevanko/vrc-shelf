@@ -1113,3 +1113,13 @@ body .row.batch {
 #diskSummary .tools {
   margin: 16px 0;
 }
+
+.filePlace{font-size:13px;color:#c2bfdc;overflow-wrap:anywhere;user-select:text;padding:12px 0}
+.filePlace div{margin-top:5px;color:#a8adc2}
+.fileVersion{display:block;width:100%;margin:6px 0}
+.treeRow{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:0;border-bottom:1px solid #ffffff0f;padding:9px 5px;background:none}
+.treeRow img{width:42px;height:42px;object-fit:contain}
+.treeRow svg,#kitPath span{color:#bcafff}
+#contents{max-height:54vh;overflow:auto}
+#kitFiles [role=alert]{color:#ffcb86}
+.sheetActions{position:sticky;bottom:0;background:#171922;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0;z-index:3}

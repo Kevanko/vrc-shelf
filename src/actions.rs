@@ -1,5 +1,6 @@
 use super::*;
 use std::io::Read;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 const ZIP: &str = r"C:\Program Files\7-Zip\7z.exe";
@@ -33,11 +34,15 @@ pub fn reveal_reference(root: &Path, hex: &str) -> Result<Value, String> {
     {
         return Err(error.into());
     }
-    Command::new("explorer.exe")
-        .arg("/select,")
-        .arg(path)
-        .spawn()
-        .map_err(err)?;
+    Command::new(if cfg!(windows) {
+        "explorer.exe"
+    } else {
+        "xdg-open"
+    })
+    .arg("/select,")
+    .arg(path)
+    .spawn()
+    .map_err(err)?;
     Ok(json!(true))
 }
 pub fn archive(p: &Path) -> Result<Value, String> {
@@ -181,6 +186,7 @@ pub fn closed(p: &Path) -> Result<(), String> {
     Ok(())
 }
 fn check_links(p: &Path) -> Result<(), String> {
+    #[cfg(windows)]
     use std::os::windows::fs::MetadataExt;
     for d in PARTS {
         for entry in walkdir::WalkDir::new(p.join(d)).follow_root_links(false) {
@@ -519,6 +525,12 @@ pub fn action(a: &App, op: &str, i: usize, j: usize) -> Result<Value, String> {
             if !v.starts_with("20") || !v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.') {
                 return Err("Проверьте версию Unity".into());
             }
+            #[cfg(not(windows))]
+            let editor = PathBuf::from(std::env::var_os("HOME").unwrap())
+                .join("Unity/Hub/Editor")
+                .join(v)
+                .join("Editor/Unity");
+            #[cfg(windows)]
             let editor = Path::new(r"C:\Program Files\Unity\Hub\Editor")
                 .join(v)
                 .join("Editor/Unity.exe");
@@ -551,11 +563,21 @@ pub fn action(a: &App, op: &str, i: usize, j: usize) -> Result<Value, String> {
             if !p.exists() {
                 return Err("Файл перемещён".into());
             }
-            let mut cmd = Command::new("explorer.exe");
-            if p.is_file() {
+            let mut cmd = Command::new(if cfg!(windows) {
+                "explorer.exe"
+            } else {
+                "xdg-open"
+            });
+            if p.is_file() && cfg!(windows) {
                 cmd.arg("/select,");
             }
-            cmd.arg(p).spawn().map_err(err)?;
+            cmd.arg(if cfg!(windows) || p.is_dir() {
+                p.as_path()
+            } else {
+                p.parent().unwrap_or(&p)
+            })
+            .spawn()
+            .map_err(err)?;
         }
         "archive" => return archive(&p),
         "inspect" => {

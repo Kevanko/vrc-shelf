@@ -56,7 +56,7 @@ def run():
         code=key('studio1'+r['sha'])
         if r['sha'] in old and (not old[r['sha']] or pic(code).is_file()):continue
         if not pic(code).exists():
-            try:subprocess.run([sys.executable,'-I','-B',__file__,path,code],timeout=85,creationflags=0x08000000,stderr=subprocess.DEVNULL)
+            try:subprocess.run([sys.executable,'-I','-B',__file__,path,code],timeout=85,creationflags=0x08000000 if os.name=="nt" else 0,stderr=subprocess.DEVNULL)
             except subprocess.TimeoutExpired:continue
         old[r['sha']]=code if pic(code).is_file() else ''
         save(HOME/'posters.json',old)

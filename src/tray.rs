@@ -17,7 +17,7 @@ const MESSAGE: u32 = WM_APP + 174;
 pub fn hide_on_close() -> bool {
     ACTIVE.load(Ordering::Relaxed)
         && !QUITTING.load(Ordering::Relaxed)
-        && !super::home().join("exit-on-close").exists()
+        && super::home().join("tray-on-close").exists()
 }
 unsafe fn show(h: HWND) {
     ShowWindow(h, SW_RESTORE);

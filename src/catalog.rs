@@ -19,6 +19,8 @@ pub fn kind(p: &Path) -> &'static str {
     {
         "unitypackage" => "Пакет",
         "zip" | "7z" | "rar" | "tgz" => "Архив",
+        "mp4" | "webm" | "mov" => "Видео",
+        "pdf" => "Документ",
         "unity" => "Сцена",
         "prefab" => "Префаб",
         "fbx" | "obj" | "glb" | "gltf" | "vrm" | "pmx" => "Модель",
@@ -289,6 +291,7 @@ impl Scanner<'_> {
                 self.errors += 1;
                 continue;
             };
+            #[cfg(windows)]
             use std::os::windows::fs::MetadataExt;
             if m.file_attributes() & 0x400 != 0 {
                 continue;
@@ -474,6 +477,7 @@ impl Scanner<'_> {
                 prefab_ids.push(j);
                 let path = Path::new(item[0].as_str().unwrap());
                 let k = item[0].as_str().unwrap();
+                #[cfg(windows)]
                 use std::os::windows::fs::MetadataExt;
                 let stamp = fs::metadata(path)
                     .map(|x| x.last_write_time())
@@ -605,6 +609,7 @@ pub fn scan(root: &Path, app: &App) -> Value {
             {
                 continue;
             }
+            #[cfg(windows)]
             use std::os::windows::fs::MetadataExt;
             if extra
                 .ancestors()
@@ -646,7 +651,7 @@ pub fn scan(root: &Path, app: &App) -> Value {
     }
     let mut quick = BTreeMap::new();
     for (j, v) in s.items.iter().enumerate() {
-        if v[3].is_null() && v[1] == "Пакет" {
+        if v[3].is_null() && (v[1] == "Пакет" || v[1] == "Архив") {
             quick.insert(j, v);
         }
     }
@@ -665,6 +670,7 @@ pub fn scan(root: &Path, app: &App) -> Value {
     result
 }
 
+#[cfg(windows)]
 fn editor_pids() -> Option<Vec<u32>> {
     use windows_sys::Win32::{
         Foundation::{CloseHandle, INVALID_HANDLE_VALUE},
@@ -693,6 +699,40 @@ fn editor_pids() -> Option<Vec<u32>> {
         Some(found)
     }
 }
+#[cfg(not(windows))]
+pub fn active_editors() -> Value {
+    let mut result = json!({});
+    for entry in fs::read_dir("/proc").into_iter().flatten().flatten() {
+        if !entry
+            .file_name()
+            .to_string_lossy()
+            .bytes()
+            .all(|b| b.is_ascii_digit())
+        {
+            continue;
+        }
+        let Ok(args) = fs::read(entry.path().join("cmdline")) else {
+            continue;
+        };
+        let parts: Vec<_> = args.split(|x| *x == 0).collect();
+        if parts.first().is_none_or(|x| !x.ends_with(b"/Unity")) {
+            continue;
+        }
+        for pair in parts.windows(2) {
+            if pair[0].eq_ignore_ascii_case(b"-projectPath") {
+                let k = String::from_utf8_lossy(pair[1]).to_lowercase();
+                result[k] = json!(entry
+                    .metadata()
+                    .ok()
+                    .and_then(|x| x.modified().ok())
+                    .and_then(|x| x.duration_since(SystemTime::UNIX_EPOCH).ok())
+                    .map_or(0, |x| x.as_secs()));
+            }
+        }
+    }
+    result
+}
+#[cfg(windows)]
 pub fn active_editors() -> Value {
     use std::sync::Mutex;
     static CACHE: Mutex<Option<(Vec<u32>, Value)>> = Mutex::new(None);
@@ -715,7 +755,9 @@ pub fn active_editors() -> Value {
     }
     value
 }
+#[cfg(windows)]
 fn query_editors() -> Value {
+    #[cfg(windows)]
     use std::os::windows::process::CommandExt;
     let cmd = r#"[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);$x=@{};Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | ForEach-Object { if($_.CommandLine -match '(?i)-projectPath\s+(?:"([^"]+)"|(\S+))'){ $p=($Matches[1]+$Matches[2]).Replace('/','\').TrimEnd('\').ToLowerInvariant();$x[$p]=([DateTimeOffset]$_.CreationDate).ToUnixTimeSeconds() }};ConvertTo-Json -Compress $x"#;
     let current: Value = std::process::Command::new("powershell.exe")

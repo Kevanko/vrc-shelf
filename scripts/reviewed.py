@@ -3,6 +3,10 @@ import re
 from pathlib import Path
 # Filename fragment, display name, author, base, public listing, category override
 RULES=[
+('awa_release_v','Awa','Mos','Awa','mmmos/Awa',1),
+('awa seamless','Awa Seamless','Fara','Awa','',9),
+('boybeast sfw - body','Boybeast · Body','','Novabeast','',1),
+('nms - boybeast','Boybeast · NMS','DrowsyFirefox','Novabeast','',9),
 ('novabeast futuristic glasses','Futuristic Glasses','BunnyBVRC','Novabeast','bunnybvrc/jaect',4),
 ('nardo chain outfit','Gold Chain Set','MainMuse','Nardoragon','mainmuse/GoldChains',4),
 ('nardochainset','Gold Chain Set','MainMuse','Nardoragon','mainmuse/GoldChains',4),

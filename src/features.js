@@ -446,11 +446,11 @@ async function viewer(i, id = 0) {
         '</summary><div class="row">' +
         model.parts
           .map(
-            ([name], j) =>
+            ([name, count], j) =>
               '<label><input type="checkbox" checked value="' +
               j +
               '"> ' +
-              esc(name || "Материал " + (j + 1)) +
+              esc(name || "Материал " + (j + 1)) + " · " + num(count/3) + " тр." +
               "</label>",
           )
           .join("") +
@@ -458,7 +458,7 @@ async function viewer(i, id = 0) {
     );
     drawModel(model);
   } catch (e) {
-    stage.innerHTML = "<p>" + esc(e.message) + "</p>";
+    stage.innerHTML = "<p>" + esc(e.message) + "</p>" + (A[i][1]==="Пакет" ? btn("Состав","inspect("+i+")","folder") : "");
   }
 }
 function drawModel(model) {
@@ -565,12 +565,12 @@ function drawModel(model) {
     gl.uniform3f(orbit, yaw, pitch, scale);
     let first = 0;
     $("shade").textContent = ["Цвета", "Глина", "Текстуры"][shade];
-    model.parts.forEach(([name, n, id], j) => {
+    model.parts.forEach(([name, n, id, color], j) => {
       gl.bindTexture(gl.TEXTURE_2D, textures.get(id) || blank);
       gl.uniform1i(mapped, shade === 2 && textures.has(id) ? 1 : 0);
       gl.uniform3fv(
         tint,
-        shade
+        shade !== 1 && color ? color : shade
           ? [0.87, 0.88, 0.95]
           : [
               [0.75, 0.71, 1],

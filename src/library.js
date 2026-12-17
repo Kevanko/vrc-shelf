@@ -614,7 +614,6 @@ function details(i) {
   const [path, k, n, o, t] = A[i],
     r = info(i),
     s = remote(r.store),
-    installedGroup = products.find((g) => g.projectOnly && g.ids.includes(+i)),
     family = products.find(
       (g) => !g.projectOnly && g.ids.length > 1 && g.ids.includes(+i),
     ),
@@ -628,7 +627,7 @@ function details(i) {
   dialog(
     r.title || pretty(i),
     `<div class="assetSheet" data-path="${esc(path)}"><div class="visual">${gallery(i)}
- <div class="tools">${pack || /\.fbx$/i.test(path) ? B("3D-превью", "viewer", "box") : ""}${family ? btn("Все варианты · " + family.ids.length, "variants(" + family.index + ")", "layers") : ""}${link(s.url, attribution(r).market)}</div></div>
+ <div class="tools">${pack || /\.fbx$/i.test(path) ? B("3D-превью", "viewer", "box") : ""}${link(s.url, attribution(r).market)}</div></div>
  <div class="facts"><div class="tools"><span class="pill">${esc(category(r) || k)}</span><b>${esc(attribution(r).maker || "")}</b><span class="space"></span>${starBtn(starred.includes(path), "toggleStar(" + i + ");details(" + i + ")")}</div>
  <h3>${esc(r.bases?.join(" · ") || "")}</h3>
  <div class="statline">${[
@@ -644,15 +643,21 @@ function details(i) {
  ${s.version ? `<p>У автора · ${esc(s.version)} ${newer(s.version, r.version) ? " · Есть обновление" : ""}</p>` : ""}
  <p class="blurb">${esc(r.description || s.desc || "")}</p>
  ${r.broken ? '<p role="alert">Файл не прошёл проверку целостности. Выбери другую версию или замени повреждённый файл.</p>' : ""}
- <div class="tools">${pack && !r.broken ? B("Добавить в проект", "choose", "plus", "primary") + (usageMap.get(r.sha)?.size ? btn("Убрать из проекта", "choose(" + i + ",'bundle')", "trash", "danger") : "") : ""}</div>
- ${r.objects?.length ? "<details><summary>Объекты префабов и сцен</summary><p>" + esc(r.objects.slice(0, 12).join(" · ")) + "</p></details>" : ""}
+ ${family ? '<label>Версия или вариант<select class="fileVersion" onchange="details(Number(this.value))">'+family.ids.map(j=>'<option value="'+j+'" '+(i==j?'selected':'')+'>'+esc([info(j).version,base(A[j][0]),size(A[j][2])].filter(Boolean).join(" · "))+'</option>').join("")+'</select></label>' : ""}
+ <div id="kitFiles"></div>
  <label class="noteEditor">${icon("pencil", 15)} Заметка<textarea onchange="noteSave(${i},this)" maxlength="1200" placeholder="Описание, особенности установки…">${esc(notes[path] || "")}</textarea></label>
  ${r.sha || r.customKey ? `<input class="tagInput" value="${esc((r.tags || []).join(", "))}" placeholder="Теги через запятую" onchange="tagSave(${i},this)">` : ""}
  </div></div>
- <div class="sheetActions">${btn("Папка", "api('show/" + i + "')", "folder")}${["Пакет", "Архив"].includes(k) ? B("Состав", "inspect", "box") : ""}${r.sha ? B("Свойства", "editMeta", "tag") : ""}${r.sha && pack && !s.url ? btn("Найти страницу", "dialog('Страница ассета',storefront(" + i + "))", "search") : ""}${dup ? B("Сравнить", "compareGroup") : ""}<span class="space"></span>${canDelete ? btn("Удалить из библиотеки", "confirmJob('trash/" + i + "','Убрать из библиотеки?','Файл переместится в корзину Shelf. Проекты останутся без изменений.')", "trash", "danger") : ""}</div>
- <p class="cut" title="${esc(path)}">${esc(base(path))} · ${date(t)}</p>
- <section class="sheetMore">${installedGroup ? projectFilesList(installedGroup) : matchingProjects(r) + relatedKits(i)}</section>`,
+ <div class="filePlace"><strong>${esc(formatName(path))}</strong> · ${date(t)}<div>${esc(path)}</div></div>
+ <div class="sheetActions">
+ ${btn("Показать в папке", "api('show/" + i + "')", "folder","",true)}
+ ${["Пакет","Архив"].includes(k) ? btn("Состав","inspect("+i+")","layers","",true) : ""}
+ ${r.sha ? btn("Изменить ссылку и данные","editMeta("+i+")","pencil","",true) : ""}
+ ${dup ? B("Сравнить", "compareGroup") : ""}
+ ${canDelete ? btn("Удалить из библиотеки", "confirmJob('trash/" + i + "','Убрать из библиотеки?','Файл переместится в корзину Shelf. Проекты останутся без изменений.')", "trash", "danger",true) : ""}
+ <span class="space"></span>${pack && !r.broken ? B("Добавить в проект", "choose", "plus", "primary") + (usageMap.get(r.sha)?.size ? btn("Убрать из проекта", "choose(" + i + ",'bundle')", "trash", "danger") : "") : ""}</div>`,
   );
+  if (o==null && ["Пакет","Архив"].includes(k)) loadKit(i);
   if (r.sha || r.customKey) {
     const title = m.querySelector("h2");
     title.innerHTML = btn(

@@ -6,7 +6,7 @@ from media import HOME,save,load,thumb,pic,key
 def inspect(p,sig):
     names={};hashes={};pics={}
     try:
-        with tarfile.open(p,'r:*',stream=True) as ar:
+        with tarfile.open(p,'r:*',**({'stream':True} if sys.version_info>=(3,13) else {})) as ar:
             for n,m in enumerate(ar):
                 if m.offset>6*1024**3 or n>160000:break
                 if not m.isfile():continue

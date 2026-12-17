@@ -1,6 +1,38 @@
 #![windows_subsystem = "windows"]
 mod setup;
+#[cfg(windows)]
 mod tray;
+#[cfg(not(windows))]
+trait CommandExt {
+    fn creation_flags(&mut self, flags: u32) -> &mut Self;
+}
+#[cfg(not(windows))]
+impl CommandExt for std::process::Command {
+    fn creation_flags(&mut self, _: u32) -> &mut Self {
+        self
+    }
+}
+#[cfg(not(windows))]
+trait MetadataExt {
+    fn file_attributes(&self) -> u32;
+    fn last_write_time(&self) -> u64;
+}
+#[cfg(not(windows))]
+impl MetadataExt for fs::Metadata {
+    fn file_attributes(&self) -> u32 {
+        if self.is_symlink() {
+            1024
+        } else {
+            0
+        }
+    }
+    fn last_write_time(&self) -> u64 {
+        self.modified()
+            .ok()
+            .and_then(|v| v.duration_since(SystemTime::UNIX_EPOCH).ok())
+            .map_or(0, |v| v.as_nanos() as u64)
+    }
+}
 use setup::{library_root, managed};
 mod actions;
 mod catalog;
@@ -198,6 +230,20 @@ fn route(a: &App, url: &str, auth: Option<u64>, body: &[u8]) -> Response<Vec<u8>
                 .into_bytes(),
         );
     }
+    if matches!(op, "kit" | "kitopen") {
+        let item = a.data.read().unwrap().item(i);
+        if let Some(path) = item[0]
+            .as_str()
+            .filter(|_| item[3].is_null() && (item[1] == "Пакет" || item[1] == "Архив"))
+        {
+            let arg = if op == "kit" { 0 } else { j };
+            return send(
+                "application/json",
+                manager::asset_worker(path, "kit", &arg.to_string())
+                    .unwrap_or_else(|_| b"[]".to_vec()),
+            );
+        }
+    }
     if matches!(op, "mesh" | "lookup") {
         let item = a.data.read().unwrap().item(i);
         if let Some(path) = item[0]
@@ -267,12 +313,12 @@ fn route(a: &App, url: &str, auth: Option<u64>, body: &[u8]) -> Response<Vec<u8>
             Ok(json!(rows))
         }
         "closeMode" => {
-            let path = home().join("exit-on-close");
+            let path = home().join("tray-on-close");
             match id {
-                "tray" => {
+                "exit" => {
                     let _ = fs::remove_file(&path);
                 }
-                "exit" => {
+                "tray" => {
                     if let Err(err) = fs::write(&path, []) {
                         return send(
                             "application/json",
@@ -282,7 +328,7 @@ fn route(a: &App, url: &str, auth: Option<u64>, body: &[u8]) -> Response<Vec<u8>
                 }
                 _ => {}
             }
-            Ok(json!(!path.exists()))
+            Ok(json!(path.exists()))
         }
         "inbox" => {
             if let Ok(_lock) = a.intake.try_lock() {
@@ -472,12 +518,23 @@ fn route(a: &App, url: &str, auth: Option<u64>, body: &[u8]) -> Response<Vec<u8>
         serde_json::to_vec(&val.unwrap_or_else(|e| json!({"error":e}))).unwrap(),
     )
 }
+#[cfg(not(windows))]
+fn logo(px: u32) -> Option<tao::window::Icon> {
+    let img = image::load_from_memory(include_bytes!("logo.png"))
+        .ok()?
+        .resize_exact(px, px, image::imageops::FilterType::Lanczos3)
+        .into_rgba8();
+    tao::window::Icon::from_rgba(img.into_raw(), px, px).ok()
+}
+#[cfg(windows)]
 fn logo(px: u32) -> Option<tao::window::Icon> {
     use tao::{dpi::PhysicalSize, platform::windows::IconExtWindows};
     tao::window::Icon::from_resource(1, Some(PhysicalSize::new(px, px))).ok()
 }
 fn installation_worker(app: Arc<App>) {
-    use std::{os::windows::process::CommandExt, process::Command, time::Duration};
+    #[cfg(windows)]
+    use std::os::windows::process::CommandExt;
+    use std::{process::Command, time::Duration};
     let Ok(exe) = std::env::current_exe() else {
         return;
     };
@@ -516,6 +573,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("--reopen") {
         std::thread::sleep(std::time::Duration::from_secs(2));
     }
+    #[cfg(windows)]
     if std::env::args().nth(1).as_deref() != Some("--index") && tray::activate() {
         return;
     }
@@ -534,16 +592,21 @@ fn main() {
     let events = EventLoopBuilder::<String>::with_user_event().build();
     let notice = events.create_proxy();
     let restart = events.create_proxy();
+    #[cfg(windows)]
     use tao::platform::windows::WindowBuilderExtWindows;
-    let win = WindowBuilder::new()
+    let builder = WindowBuilder::new()
         .with_title("VRC Shelf")
-        .with_window_icon(logo(16))
-        .with_taskbar_icon(logo(32))
+        .with_window_icon(logo(32));
+    #[cfg(windows)]
+    let builder = builder.with_taskbar_icon(logo(32));
+    let win = builder
         .with_inner_size(LogicalSize::new(1340., 850.))
         .with_min_inner_size(LogicalSize::new(740., 550.))
         .build(&events)
         .unwrap();
+    #[cfg(windows)]
     use tao::platform::windows::WindowExtWindows;
+    #[cfg(windows)]
     tray::install(win.hwnd());
     let mut context = wry::WebContext::new(Some(home().join("WebView")));
     let app_exit = app.clone();
@@ -614,7 +677,12 @@ fn main() {
         *flow = ControlFlow::Wait;
         if let Event::UserEvent(js) = &e {
             if let Some(msg) = js.strip_prefix("!notify:") {
+                #[cfg(windows)]
                 tray::notify(win.hwnd(), msg);
+                #[cfg(not(windows))]
+                let _ = std::process::Command::new("notify-send")
+                    .args(["--", "VRC Shelf", msg])
+                    .spawn();
             } else if js == "!restart" {
                 if let (Ok(_job), Ok(_intake)) =
                     (app_exit.job.try_lock(), app_exit.intake.try_lock())
@@ -641,12 +709,17 @@ fn main() {
             ..
         } = e
         {
+            #[cfg(windows)]
             if tray::hide_on_close() {
                 win.set_visible(false);
                 return;
             }
-            if app_exit.job.try_lock().is_ok() || app_exit.scan.load(Ordering::Relaxed) {
+            if app_exit.job.try_lock().is_ok() && app_exit.intake.try_lock().is_ok() {
                 *flow = ControlFlow::Exit
+            } else {
+                let _ = view.evaluate_script(
+                    "toast('Идёт запись файлов. Дождись завершения и закрой окно снова.')",
+                );
             }
         }
     })

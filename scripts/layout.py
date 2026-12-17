@@ -117,7 +117,7 @@ foreach($pair in (Get-Content -LiteralPath $env:SHELF_LINKS -Raw -Encoding UTF8 
         path.write_text(json.dumps({"links":pairs}),encoding="utf8")
         subprocess.run([str(Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"),
                         "-NoProfile","-NonInteractive","-Command",command],
-                       env=dict(os.environ,SHELF_LINKS=str(path)),check=True,creationflags=0x08000000)
+                       env=dict(os.environ,SHELF_LINKS=str(path)),check=True,creationflags=0x08000000 if os.name=="nt" else 0)
 
 
 def run(mode):
@@ -125,7 +125,7 @@ def run(mode):
         from sources import active
         if not active():return dict(moved=0,links=0)
     if mode=="location":
-        os.startfile(MANAGED)
+        os.startfile(MANAGED) if os.name=="nt" else subprocess.Popen(["xdg-open",str(MANAGED)])
         return True
     rows = plan(mode=="external")
     signature = hashlib.sha256(repr(rows).encode()).hexdigest()

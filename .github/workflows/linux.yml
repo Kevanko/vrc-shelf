@@ -1,0 +1,26 @@
+name: Linux desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev python3-pip python3-tk python3-pil python3-numpy 7zip xvfb xauth libnotify-bin xdotool
+          cargo build --locked --release
+          /usr/bin/python3 packaging/debian.py
+          sudo dpkg -i outputs/*.deb
+      - run: xvfb-run -a bash packaging/smoke-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vrc-shelf-linux
+          path: outputs/*.deb

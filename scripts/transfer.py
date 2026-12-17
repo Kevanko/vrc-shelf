@@ -41,7 +41,7 @@ def preview_difference(f,entry):
 def unpack(pack,scratch,apply,preview=False):
     budget=8*1024**2
     entries={};size=0
-    with tarfile.open(pack,'r:*',stream=True) as t:
+    with tarfile.open(pack,'r:*',**({'stream':True} if sys.version_info>=(3,13) else {})) as t:
         for i,m in enumerate(t):
             check(i<180000 and m.offset<7*1024**3,'Превышен лимит архива')
             if m.isdir():continue

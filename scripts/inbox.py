@@ -59,7 +59,7 @@ def folder_info(src):
             st=candidate.stat()
             scan.manifest(candidate,intake.lib.sha(candidate),dict(size=st.st_size,mtime=int(st.st_mtime)))
     rows=[intake.inspect_distribution(p) for p in candidates if p.suffix.lower() in ('.unitypackage','.zip','.7z','.rar')]
-    info=rows[0] if rows else intake.inspect_distribution(candidates[0])
+    info=next((r for r in rows if r.get('category','').startswith('01 -')),rows[0] if rows else intake.inspect_distribution(candidates[0]))
     info['bases']=sorted(set(b for r in rows or [info] for b in r.get('bases',[])))
     return files,info
 
