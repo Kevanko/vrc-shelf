@@ -93,6 +93,22 @@ class LayoutTests(unittest.TestCase):
             _,home=setup_library.prepare(target)
             self.assertEqual(vault.load(home/"origins.json")[str(target/self.project.relative_to(self.root))],str(self.project))
 
+    def test_volume_search_and_archives(self):
+        import diskscan,welcome
+        volume=Path(self.root.anchor)
+        self.assertEqual(welcome.destination(volume),volume/"VRC Library")
+        self.assertEqual(welcome.destination(self.root),self.root)
+        pack=self.root/"VRC Shelf Demo"/"demo.zip"
+        pack.parent.mkdir()
+        with zipfile.ZipFile(pack,"w") as archive:archive.writestr("kit/Demo.UnityPackage",b"fixture")
+        (self.root/"broken.zip").write_bytes(b"bad")
+        (self.managed/"Assets/excluded.unitypackage").touch()
+        events=[]
+        paths,errors=diskscan.scan(self.root,[],emit=events.append)
+        self.assertEqual(errors,0)
+        self.assertEqual(events,paths)
+        self.assertEqual(set(paths),{pack,self.pack,self.project})
+
     def test_discovered_items_only(self):
         import diskscan, sources, drives
         disk=self.base/"Disk"

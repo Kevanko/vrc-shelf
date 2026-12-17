@@ -87,6 +87,10 @@ def main():
                 if Path(cfg["root"])==root:
                     cache=Path(os.environ["LOCALAPPDATA"])/"VRCShelf"
                     backups=Path(cfg["backups"])
+            if os.environ.get("SHELF_CHECK_RELEASE"):
+                sys.path.insert(0,str(Path(__file__).resolve().parent))
+                from updater import schedule
+                schedule(CONFIG,os.environ.get("SHELF_CHECK_RELEASE"))
             print(json.dumps([str(root), str(cache),str(backups)]))
             return
         except (OSError, ValueError) as error:

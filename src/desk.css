@@ -1135,3 +1135,109 @@ body .row.batch {
 .pathLine code{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;color:#c5cde4;font:13px/1.55 Consolas,monospace}
 .filePlace .copyFile{color:#c6bbff;background:#262641;padding:7px 10px}
 .filePlace details{margin-top:7px}
+
+#side {
+  overflow-y: auto;
+  gap: 4px;
+}
+#side > button {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding-block: 9px;
+  border-radius: 8px;
+}
+#side > button[aria-current] {
+  background: #30294b;
+  color: #ede8ff;
+  box-shadow: inset 3px 0 var(--violet);
+}
+#side > button[aria-current] b {
+  color: var(--violet);
+}
+#side .navDivider {
+  border-top: 1px solid var(--line);
+  margin: 10px 8px;
+}
+#side .source {
+  font-size: 12px;
+  padding-top: 12px;
+  margin-top: 8px;
+  flex-shrink: 0;
+}
+.collectionEmpty {
+  text-align: center;
+  max-width: 430px;
+  margin: clamp(32px, 10vh, 108px) auto;
+  color: var(--hint);
+  clear: both;
+}
+.collectionEmpty > svg {
+  color: var(--violet);
+}
+.collectionEmpty h2 {
+  color: #edf0fa;
+  font-size: 19px;
+  margin: 12px 0 6px;
+}
+.collectionEmpty p {
+  margin: 0 0 18px;
+  line-height: 1.55;
+}
+.shelf .entry.pendingFile {
+  cursor: default;
+  user-select: text;
+}
+.shelf.rows .entry.pendingFile:hover {
+  background: transparent;
+  border-color: transparent transparent var(--l);
+}
+.shelf.grid .entry.pendingFile:hover {
+  border-color: var(--l);
+}
+.settingsNav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.settingsNav button {
+  font-weight: 500;
+  color: var(--hint);
+  padding: 8px 12px;
+}
+.settingsNav button[aria-pressed="true"] {
+  background: #30294b;
+  color: #ede8ff;
+}
+.settingsPanel [data-pane] {
+  min-height: min(295px, 38vh);
+}
+.settingsPanel .space {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.settingsPanel label.prefRow {
+  cursor: pointer;
+}
+.settingsPanel .tools {
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.settingsPanel label.prefRow + label.prefRow {
+  border-top: 1px solid var(--line);
+}
+.settingsPanel .shelfSwitch:has(input:focus-visible) {
+  outline: 2px solid var(--violet);
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .settingsNav {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .settingsNav button {
+    padding-inline: 5px;
+  }
+}

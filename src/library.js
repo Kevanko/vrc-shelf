@@ -1,4 +1,4 @@
-let X = { public: {}, catalog: {} },
+let X = { public: {}, catalog: {}, matches: {} },
   repo = {},
   starred = JSON.parse(localStorage.starred || "[]"),
   baseFilter = "",
@@ -179,7 +179,8 @@ async function extra() {
   }
 }
 let mediaPending = false,
-  indexingLibrary = false;
+  indexingLibrary = false,
+  readingMetadata = false;
 async function syncMedia() {
   if (syncing) {
     mediaPending = true;
@@ -187,8 +188,21 @@ async function syncMedia() {
   }
   syncing = true;
   try {
-    indexingLibrary = true;
-    await api("library");
+    indexingLibrary = readingMetadata = true;
+    const redraw = () => {
+      if (!busy && (mode !== "project" || tab === 5)) render(true);
+    };
+    if (products.some((g) => g.pending)) queueMicrotask(redraw);
+    try {
+      await api("library");
+    } finally {
+      readingMetadata = false;
+      try {
+        await extra();
+      } finally {
+        redraw();
+      }
+    }
     const first = await api("inbox/welcome");
     if (first) {
       localStorage.layoutSeen = "yes";
@@ -203,11 +217,10 @@ async function syncMedia() {
     indexingLibrary = false;
     if (!localStorage.layoutSeen && !m.open && !busy) await sortLibrary(true);
     if (online) {
-      await extra();
-      if (!m.open && !busy && mode !== "project") render(true);
       await api("public");
+      await extra();
+      redraw();
     }
-    await extra();
     if (
       Object.entries(X.catalog).some(
         ([path, r]) =>
@@ -218,8 +231,8 @@ async function syncMedia() {
     ) {
       await api("posters");
       await extra();
+      redraw();
     }
-    if (!m.open && !busy && mode !== "project") render(true);
   } finally {
     indexingLibrary = false;
     syncing = false;
@@ -238,7 +251,7 @@ function scheduleChange(key, value) {
   autoPrefs[key] = value;
   localStorage.autoPrefs = JSON.stringify(autoPrefs);
   due.clear();
-  settings();
+  if (mode === "copies") render(true);
 }
 async function changeLibrary() {
   if (busy || syncing || inboxBusy)
@@ -290,7 +303,19 @@ async function editSource(key, mode = "attach") {
     toast(e.message);
   }
 }
-function settings() {
+function selectPreference(key) {
+  for (const button of m.querySelectorAll("[data-pref]"))
+    button.setAttribute("aria-pressed", String(button.dataset.pref === key));
+  for (const pane of m.querySelectorAll("[data-pane]"))
+    pane.hidden = pane.dataset.pane !== key;
+}
+function settings(section = "library") {
+  const sections = [
+    ["library", "folder", "Библиотека"],
+    ["catalog", "box", "Каталог"],
+    ["backup", "history", "Автобекапы"],
+    ["app", "gear", "Приложение"],
+  ];
   const toggle = (label, help, on, code) =>
     `<label class="prefRow"><div class="space"><b>${label}</b><p>${help}</p></div><span class="shelfSwitch"><input type="checkbox" ${on ? "checked" : ""} onchange="${code}"></span></label>`;
   setTimeout(() => {
@@ -301,29 +326,40 @@ function settings() {
   }, 0);
   dialog(
     "Настройки",
-    `<div class="preferences">
- <h3>Библиотека</h3>
+    `<div class="preferences settingsPanel">
+ <div class="settingsNav" role="group" aria-label="Разделы настроек">
+   ${sections.map(([key, glyph, name]) =>
+     `<button data-pref="${key}" aria-controls="pref-${key}" onclick="selectPreference(this.dataset.pref)">${icon(glyph)}${name}</button>`
+   ).join("")}
+ </div>
+ <div data-pane="library" id="pref-library">
  <div class="prefRow"><div class="space wrap"><b>Основная папка</b><p>${esc(D.root)}</p></div><button onclick="changeLibrary()">Сменить</button></div>
- <div class="tools"><button onclick="api('inbox/location')">${icon("folder")} Открыть</button><button onclick="sortLibrary()">Организовать</button></div>
+ <div class="tools"><button onclick="api('inbox/location')">${icon("folder")} Открыть папку</button><button onclick="sortLibrary()">Организовать</button></div>
  <h3>Дополнительные папки</h3>
- <p>Проекты и ассеты появятся в библиотеке. На основном диске создаются только ярлыки.</p>
+ <p>Shelf создаст ярлыки в библиотеке. Оригиналы останутся на месте.</p>
  <div id="sourceList"></div>
- <button class="primary" onclick="editSource()">${icon("plus")} Подключить папку</button>
- <button onclick="editSource(null,'discover')">Найти на диске…</button>
+ <div class="tools"><button class="primary" onclick="editSource()">${icon("plus")} Подключить папку</button>
+ <button onclick="editSource(null,'discover')">${icon("search")} Найти на дисках…</button></div>
+ <p>Поиск автоматически проверит все выбранные диски и найдёт проекты Unity, пакеты и ZIP-архивы с пакетами.</p>
+ </div>
+ <div data-pane="app" id="pref-app" hidden>
  <label class="prefRow"><div class="space"><b>Системные уведомления</b><p>Готовность библиотеки, создание ярлыков и перенос файлов.</p></div><span class="shelfSwitch"><input type="checkbox" onchange="localStorage.silentShelf=this.checked?'0':'1'" ${localStorage.silentShelf==="1"?"":"checked"}></span></label>
  <label class="prefRow"><div class="space"><b>Сворачивать в трей при закрытии</b><p>Щелчок по значку открывает Shelf. Выход — через правую кнопку.</p></div><span class="shelfSwitch"><input type="checkbox" id="trayMode" onchange="api('closeMode/'+(this.checked?'tray':'exit'))"></span></label>
- <h3>${icon("history")} Автобекапы</h3>
+ </div>
+ <div data-pane="backup" id="pref-backup" hidden>
  ${toggle("Сохранять открытые проекты", "Пока запущен Shelf, сохраняются изменения на диске. Несохранённые правки в Unity в бекап не попадут.", autoPrefs.enabled, "scheduleChange('enabled',this.checked)")}
  <div class="prefRow"><label>Интервал <select onchange="scheduleChange('minutes',+this.value)">${[5, 10, 15, 20, 30, 60, 120].map((n) => `<option value="${n}" ${n === autoPrefs.minutes ? "selected" : ""}>${n} мин</option>`).join("")}</select></label><label>Хранить <select onchange="scheduleChange('keep',+this.value)">${[3, 5, 8, 10, 20, 30, 50].map((n) => `<option value="${n}" ${n === autoPrefs.keep ? "selected" : ""}>${n} версий</option>`).join("")}</select></label></div>
  <p>Старые автоматические версии удаляются после успешного сохранения. Ручные и нужные для отката базовые версии остаются. Восстановление — в истории проекта.</p>
  <small>${esc(localStorage.lastAuto || "Автоматических сохранений ещё нет")}</small>
- <h3>${icon("box")} Пакеты и проекты</h3>
+ </div>
+ <div data-pane="catalog" id="pref-catalog" hidden>
  ${toggle("Бета-версии", "Показывать предварительные выпуски пакетов.", beta, "setBeta(this.checked)")}
  ${toggle("Тестовые аватары", "Показывать примеры, черновики и аватары без имени.", localStorage.examples === "yes", "localStorage.examples=this.checked?'yes':'no';scene='';render(true)")}
- <h3>${icon("image")} Обложки и библиотека</h3>
+ <h3>Обложки</h3>
  ${toggle("Загружать из интернета", "Запрашиваются ID VRChat, названия и страницы товаров. Файлы проектов остаются на компьютере.", online, "online=this.checked;localStorage.online=online?'yes':'no'")}
- <div class="prefRow"><div class="space"><b>VRCX · ${D.db ? "подключён" : "недоступен"}</b><p>Проверено файлов · ${num(D.seen)}　Ошибок · ${D.errors}</p></div>${btn("Найти обложки · " + coverCandidates().length, "coverSweep()", "search", "add")}</div></div>`,
+ <div class="prefRow"><div class="space"><b>VRCX · ${D.db ? "подключён" : "недоступен"}</b><p>Проверено файлов · ${num(D.seen)}　Ошибок · ${D.errors}</p></div>${btn("Найти обложки · " + coverCandidates().length, "coverSweep()", "search", "add")}</div></div></div>`,
   );
+  selectPreference(section);
 }
 setInterval(async () => {
   if (!autoPrefs.enabled || busy || !P?.length) return;
@@ -788,7 +824,8 @@ function rawAssets() {
     list.sort((i, j) => factor * (A[j][idx] - A[i][idx]));
   }
   return (
-    title("Ассеты", "Пакеты, архивы и файлы проектов") +
+    btn("К ассетам", "nav('assets')", "back", "floatCreate") +
+    title("Файлы и дубли", "Пакеты, архивы и файлы проектов") +
     '<div class="tools"><select onchange="assetKind=this.value;page=0;render()">' +
     options(["Библиотека", ...kinds], assetKind) +
     "</select>" +

@@ -181,7 +181,16 @@ function buildProducts() {
   let map = new Map();
   for (const [id, [path, k, n, o, t]] of Object.entries(D.quick || {})) {
     let r = record(path);
-    if (!["Пакет","Архив"].includes(k) || o != null || !r) continue;
+    if (!["Пакет","Архив"].includes(k) || o != null) continue;
+    if (!r?.sha) {
+      // Keep newly discovered files searchable before the metadata scan finishes.
+      map.set(path, {
+        pending: true, name: base(path), key: path, cat: "", ids: [+id],
+        bytes: n, time: t, bases: [], tags: [], versions: [], hints: [],
+        seen: new Set(), index: map.size,
+      });
+      continue;
+    }
     const kit=kits.get(path.slice(0,-base(path).length-1));
     if(kit && k==="Архив" && r.bases?.some(b=>kit.bases?.includes(b)))r=kit;
     let key = r.title
@@ -314,6 +323,7 @@ function buildProducts() {
     });
   products = [...map.values()];
   for (let g of products) {
+    if (g.pending) continue;
     if (g.name.startsWith("Poiyomi"))
       P.forEach((p, i) => {
         if (p.shader?.name === "com.poiyomi." + lower(g.name.split(" ")[1]))
@@ -481,8 +491,39 @@ function showCards(
           .join("") +
         "</div>" +
         bar
-    : empty();
+    : collectionEmpty();
 }
+
+function collectionEmpty() {
+  const panel = (glyph, heading, hint, action) =>
+    `<div class="collectionEmpty">${icon(glyph, 32)}<h2>${heading}</h2><p>${hint}</p>${action}</div>`;
+  if (q.value.trim())
+    return panel("search", "Ничего не найдено", "Попробуйте другое название или очистите поиск.",
+      btn("Очистить поиск", "q.value='';page=0;render();q.focus()", "close", "add"));
+  if (mode === "fav")
+    return panel("star", "В избранном пока пусто", "Нажмите звезду рядом с проектом или ассетом, чтобы добавить его сюда.",
+      btn("К проектам", "nav('projects')", "grid", "add"));
+  if (mode === "projects" || mode === "copies")
+    return P.length
+      ? panel("grid", "В этой группе нет проектов", "Проверьте другие группы, включая архив.",
+          btn("Все проекты", "filter='Все';page=0;render()", "grid", "add"))
+      : panel("folder", "Проекты пока не добавлены",
+          mode === "copies" ? "Добавьте проект, чтобы сохранить его первую версию." : "Подключите папку с проектами Unity или найдите их на дисках.",
+          btn("Подключить проекты", "settings()", "folder", "add"));
+  if (mode === "avatars" && published)
+    return panel("user", "Нет аватаров VRChat", "Здесь появятся аватары из проектов. Показ примеров можно включить в настройках.",
+      btn("Настройки показа", "settings('catalog')", "gear", "add"));
+  if (mode === "avatars" || mode === "assets" || (mode === "project" && tab === 5)) {
+    if (!products.length || mode === "avatars")
+      return panel("box", mode === "avatars" ? "Моделей пока нет" : "Библиотека ассетов пуста",
+        "Добавьте пакет Unity или архив с пакетом.",
+        btn("Добавить в библиотеку", "inboxDialog()", "plus", "add"));
+    return panel("search", "Нет подходящих ассетов", "Попробуйте убрать ограничения по модели или категории.",
+      btn("Показать все ассеты", "resetFilters();baseFilter='';render()", "grid", "add"));
+  }
+  return empty();
+}
+
 function btn(label, action, glyph = "", cls = "", compact = false) {
   return `<button type="button" class="${cls}" aria-label="${esc(label)}" title="${esc(label)}" onclick="event.stopPropagation();${esc(action)}">${glyph ? icon(glyph, 17) : ""}${compact ? "" : esc(label)}</button>`;
 }
@@ -599,6 +640,14 @@ function groupImg(g) {
   );
 }
 function productCard(g) {
+  if (g.pending) {
+    const status = readingMetadata ? "Читаю сведения…" : "Нет сведений";
+    return `<article class="entry pendingFile" title="${esc(g.key)}">
+      <div class="poster">${icon("box", 29)}</div>
+      <div class="caption"><div class="over cut">${status}</div>
+        <h3 class="cut">${esc(g.name)}</h3><p class="cut">${esc(g.key)}</p>
+      </div><div class="metrics">${size(g.bytes)}</div></article>`;
+  }
   const damaged = !g.projectOnly && g.ids.every((i) => info(i).broken);
   const states = new Map();
   if (!g.projectOnly)
@@ -885,6 +934,8 @@ function assets() {
       summary +
       " · Сначала совпадения в проекте, затем ассеты для модели и общие инструменты.</p>"
     : `<div class="row"><div class="space">${title("Ассеты", summary)}</div>${btn("Добавить в библиотеку", "inboxDialog()", "plus", "primary") + btn("Файлы и дубли", "scope='all';resetFilters();assetKind='Все типы';render()", "folder") + btn("Организовать", "sortLibrary()", "layers")}</div>`;
+  if (!products.length && !projectMode && !q.value.trim())
+    return title("Ассеты", "Пакеты и архивы Unity") + collectionEmpty();
   return (
     head +
     tools +

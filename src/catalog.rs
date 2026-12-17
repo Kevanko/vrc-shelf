@@ -668,7 +668,7 @@ pub fn scan(root: &Path, app: &App) -> Value {
             {
                 s.visit(path, None, 0);
             } else if path.is_file()
-                && kind(path) == "Пакет"
+                && matches!(kind(path), "Пакет" | "Архив")
                 && !Path::new(&format!("{name}.meta")).exists()
             {
                 if let Ok(m) = path.metadata() {

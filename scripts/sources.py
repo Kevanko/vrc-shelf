@@ -38,7 +38,7 @@ def found():
         if not p.is_absolute() or p.parent==p or ".." in p.parts or any(p.is_relative_to(b) or b.is_relative_to(p) for b in bases):continue
         try:
             if p.resolve()!=p or any((d/"ProjectSettings/ProjectVersion.txt").exists() for d in p.parents):continue
-            if (p.suffix.lower()==".unitypackage" and p.is_file() and not Path(str(p)+".meta").exists()) or ((p/"Assets").is_dir() and (p/"ProjectSettings/ProjectVersion.txt").is_file()):
+            if (p.suffix.lower() in (".unitypackage",".zip") and p.is_file() and not Path(str(p)+".meta").exists()) or ((p/"Assets").is_dir() and (p/"ProjectSettings/ProjectVersion.txt").is_file()):
                 yield p
         except OSError:continue
 

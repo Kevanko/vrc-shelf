@@ -606,7 +606,7 @@
     }
     /*THEME*/
   </style>
-  <aside id="side"></aside>
+  <aside id="side" aria-label="Основная навигация"></aside>
   <main>
     <header>
       <div class="search" id="search">
@@ -871,31 +871,22 @@
       $("side").innerHTML =
         '<div class="logo">' +
         '<img width="34" height="34" src="/logo.png">' +
-        "<span>VRC Shelf</span></div><label>Библиотека</label>" +
+        "<span>VRC Shelf</span></div>" +
         links
           .map(
-            ([k, ic, t, n]) =>
-              '<button title="' +
-              t +
-              '" class="' +
-              (mode === k || (mode === "project" && k === "projects")
-                ? "on"
-                : "") +
-              '" onclick="nav(\'' +
-              k +
-              "')\">" +
-              icon(ic) +
-              "<span>" +
-              t +
-              "</span><b>" +
-              n +
-              "</b></button>",
+            ([k, ic, t, n]) => {
+              const current = mode === k || (mode === "project" && k === "projects");
+              const divider = k === "storage" ? '<div class="navDivider"></div>' : "";
+              return divider + `<button title="${t}" aria-label="${t}"
+                ${current ? 'class="on" aria-current="page"' : ""}
+                onclick="nav('${k}')">${icon(ic)}<span>${t}</span><b>${n}</b></button>`;
+            },
           )
           .join("") +
         '<div class="space"></div>' + (shelfDir.startsWith("/")?"":'<button title="Creator Companion" onclick="api(\'vcc/0\')">' +
         icon("open") +
         '<span>Открыть VCC</span></button>')+'<button title="Настройки" onclick="settings()">' +
-        icon("image") +
+        icon("gear") +
         '<span>Настройки</span></button><div class="source" style="max-height:105px;overflow:auto"><span class="dot"></span>'+esc(shelfDir)+'<br><small>' +
         date(D.when) +
         "</small></div>";
@@ -1008,7 +999,7 @@
         (mode !== "fav"
           ? showCards(list, projectCard)
           : !list.length && !liked.length
-            ? empty()
+            ? collectionEmpty()
             : (list.length
                 ? "<h2>Проекты</h2>" + showCards(list, projectCard)
                 : "") +
@@ -1432,7 +1423,7 @@
           autoPrefs.enabled
             ? "Автобекап · " + autoPrefs.minutes + " мин"
             : "Автобекап выключен",
-          "settings()",
+          "settings('backup')",
           "gear",
           "floatCreate",
         ) +

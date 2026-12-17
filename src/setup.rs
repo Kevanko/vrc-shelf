@@ -64,6 +64,9 @@ pub fn start() -> bool {
     if std::env::args_os().any(|a| a == "--choose") {
         cmd.arg("--choose");
     }
+    if !std::env::args_os().any(|a| a == "--index" || a == "--choose" || a == "--check-view") {
+        cmd.env("SHELF_CHECK_RELEASE", env!("CARGO_PKG_VERSION"));
+    }
     if let Ok(out) = cmd.output() {
         if out.status.success() {
             if let Ok([root, cache, backups]) = serde_json::from_slice::<[PathBuf; 3]>(&out.stdout)
