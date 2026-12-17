@@ -60,9 +60,9 @@ def sync():
         if p.suffix not in ('.zip','.delta','.json') or not p.is_file():continue
         target=dest/p.name
         stamp=[p.stat().st_size,p.stat().st_mtime_ns]
-        if state.get(str(target))==stamp and target.is_file() and target.stat().st_size==stamp[0]:continue
+        if target.is_file() and state.get(str(target))==stamp+[target.stat().st_mtime_ns] and target.stat().st_size==stamp[0]:continue
         count+=int(copy_file(p,target))
-        state[str(target)]=stamp
+        state[str(target)]=stamp+[target.stat().st_mtime_ns]
         save(HOME/'mirror.json',state)
     cfg.update(last=int(time.time()))
     save(CFG,cfg)

@@ -83,7 +83,7 @@ def main(path,index):
     cache=HOME/'mesh-cache';cache.mkdir(exist_ok=True)
     st=path.stat()
     from hashlib import sha256
-    k=sha256(str(('uv3',str(path),st.st_size,st.st_mtime_ns,index)).encode()).hexdigest()
+    k=sha256(str(('uv4',str(path),st.st_size,st.st_mtime_ns,index)).encode()).hexdigest()
     dest=cache/(k+'.json')
     if dest.exists():
         dest.touch();sys.stdout.buffer.write(dest.read_bytes());return
@@ -94,8 +94,13 @@ def main(path,index):
     if not models:
         print(json.dumps({'error':'Подходящая FBX-модель не найдена в этом файле.'}));return
     result=mesh(models[index][1]);result['names']=[n for n,_ in models]
+    unique_maps={v for k,v in materials.items() if not k.startswith('#')}
     for part in result['parts']:
-        name=clean(part[0]);part.extend([materials.get(name) if name else None,materials.get('#'+name)])
+        name=clean(part[0])
+        texture=materials.get(name) if name else None
+        if not texture and name in ('defaultmaterial','default') and len(unique_maps)==1 and len(models)==1:
+            texture=next(iter(unique_maps))
+        part.extend([texture,materials.get('#'+name)])
     result['textures']=textures(path,{part[2] for part in result['parts'] if part[2]})
     raw=json.dumps(result).encode()
     tmp=dest.with_suffix('.partial');tmp.write_bytes(raw);tmp.replace(dest)

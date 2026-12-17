@@ -43,6 +43,27 @@ class LayoutTests(unittest.TestCase):
         (self.cache/"index.json").write_text(json.dumps(index)[:-1]+',"items":[\n]}',encoding="utf8")
         layout.save(self.cache/"catalog.json",{str(self.pack):{"sha":library.sha(self.pack),"category":"02 - Clothing"}})
 
+    def test_split_avatar_kit_and_sidecars(self):
+        import kit
+        folder=self.base/"Awa"
+        folder.mkdir()
+        package=folder/"awa_release_v1_0.zip"
+        with zipfile.ZipFile(package,'w') as archive:archive.writestr("asset.7z",b"fixture")
+        stream=bytearray(package.read_bytes())
+        offset=stream.rindex(b"PK\x05\x06")+4
+        stream[offset]=2
+        package.write_bytes(stream)
+        package.with_suffix('.z02').write_bytes(b"fixture")
+        (folder/"body.spp").touch()
+        (folder/"guide.mp4").touch()
+        files=kit.files(package)
+        self.assertIn("awa_release_v1_0.z01",next(x["warning"] for x in files if x["warning"]))
+        self.assertEqual(len(files),4)
+        self.assertEqual(inbox.folder_info(folder)[1]["title"],"Awa")
+        self.assertEqual(inbox.folder_info(folder)[1]["version"],"1.0")
+        package.with_suffix(".z01").touch()
+        self.assertFalse(any(x["warning"] for x in kit.files(package)))
+
     def test_switch_history_and_conflicting_cloud_files(self):
         import vault,sources
         target=self.base/"disk"

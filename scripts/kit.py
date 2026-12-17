@@ -1,9 +1,26 @@
 """List distribution sidecars and bounded embedded artwork without executing source files."""
-import os,sys,struct,io,json,base64,hashlib,subprocess
+import os,sys,struct,io,json,base64,hashlib,subprocess,shutil
 from pathlib import Path
 from PIL import Image
 
 FORMATS={'.spp':'Substance Painter','.blend':'Blender','.pdf':'PDF','.mp4':'Видео','.mov':'Видео','.webm':'Видео','.jpg':'Фото','.png':'Фото','.jpeg':'Фото','.txt':'Текст','.webp':'Фото','.psd':'Photoshop'}
+def document_frame(p):
+    pdf=p.suffix.lower()=='.pdf'
+    program=shutil.which("pdftoppm" if pdf else "ffmpeg",path=os.environ.get("PATH",""))
+    if not program or not Path(program).is_absolute() or Path(program).parent==p.parent:return
+    cache=Path(os.environ["SHELF_HOME"])/'document-previews'
+    cache.mkdir(exist_ok=True)
+    st=p.stat()
+    dest=cache/(hashlib.sha256(str((p,st.st_size,st.st_mtime_ns)).encode()).hexdigest()+".jpg")
+    if dest.is_file():return dest.read_bytes()
+    options=['-f','1','-l','1','-singlefile','-scale-to','400','-jpeg',str(p)] if pdf else [
+        '-nostdin','-v','error','-protocol_whitelist','file','-f','matroska' if p.suffix.lower()=='.webm' else 'mov',
+        '-i',str(p),'-frames:v','1','-vf','scale=400:300:force_original_aspect_ratio=decrease','-f','image2pipe','-c:v','mjpeg','pipe:1']
+    data=subprocess.run([program,*options],capture_output=True,timeout=4,creationflags=0x08000000 if os.name=='nt' else 0).stdout
+    if data.startswith(b'\xff\xd8') and len(data)<500000:
+        dest.write_bytes(data)
+        return data
+
 def preview(p):
     try:
         if p.suffix.lower() in ('.blend','.spp'):
@@ -20,6 +37,10 @@ def preview(p):
                 im=Image.open(io.BytesIO(data[start:]),formats=['PNG'])
         elif p.suffix.lower() in ('.jpg','.jpeg','.png','.webp'):
             im=Image.open(p,formats=['JPEG','PNG','WEBP'])
+        elif p.suffix.lower() in ('.mp4','.mov','.webm','.pdf'):
+            data=document_frame(p)
+            if not data:return
+            im=Image.open(io.BytesIO(data),formats=['JPEG'])
         else:return
         with im:
             if im.width*im.height>30000000:return

@@ -1160,7 +1160,7 @@
         const kit=await api("kit/"+i);
         if(!el.isConnected)return;
         if(!kit.length){if(info(i).broken)el.textContent="Проверь целостность архива";return;}
-        const cover=kit.find(x=>x.thumb&&x.note==="Фото")||kit.find(x=>x.thumb);
+        const cover=kit.find(x=>x.thumb&&x.note==="Фото"&&/(?:cover|preview|poster)/i.test(x.name));
         const slot=m.querySelector(".assetSheet .noArt");
         if(slot && cover)slot.innerHTML='<img style="max-width:100%;max-height:250px;object-fit:contain" src="'+esc(cover.thumb)+'">'+photoSlot(i);
         el.innerHTML=kit.map(x=>x.warning?'<p role="alert">'+esc(x.warning)+'</p>':"").join("")+
@@ -1194,6 +1194,10 @@
         let offset=0;
         function more(){
           box.insertAdjacentHTML("beforeend",files.slice(offset,offset+100).map(([name,img,x])=>'<div class="treeRow">'+(x?.thumb?'<img src="'+esc(x.thumb)+'">':img?'<img loading="lazy" src="/embedded/'+esc(img)+'">':icon("box"))+'<span class="space wrap">'+esc(name)+'</span>'+(x?'<small>'+esc(x.note||"")+' · '+size(x.bytes)+'</small>'+(x.open?btn("Открыть","api(\'kitopen/'+i+'/'+x.id+'\')","external"):""):"")+'</div>').join(""));
+          for(const image of box.querySelectorAll("img")){
+            image.style.cursor="zoom-in";image.title="Увеличить";
+            image.onclick=()=>{const large=image.style.width==="100%";image.style.width=large?"42px":"100%";image.style.height=large?"42px":"300px";image.parentElement.style.flexWrap=large?"nowrap":"wrap";image.style.cursor=large?"zoom-in":"zoom-out"};
+          }
           offset+=100;if(offset<files.length){const b=document.createElement("button");b.textContent="Ещё";b.onclick=()=>{b.remove();more()};box.append(b)}
         }more();
       }

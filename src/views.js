@@ -206,6 +206,7 @@ function buildProducts() {
     g.tags = uniq([...g.tags, ...(r.tags || [])]);
     g.bases = uniq(g.bases.concat(r.bases || []));
     g.time = Math.max(g.time, t);
+    if (kit && r===kit) g.kit=true;
     g.bytes += n + (g.ids.length === 1 ? r.extraBytes || 0 : 0);
     g.versions = uniq([...g.versions, r.version]);
     g.key +=
@@ -601,7 +602,7 @@ function productCard(g) {
     [
       g.cat,
       ...new Set(g.ids.map(i=>formatName(A[i][0]))),
-      damaged && "Повреждён",
+      g.ids.some(j=>info(j).missingVolume) ? "Неполный архив" : damaged && "Повреждён",
       !stamp && mode === "project" && g.seen.has(pid)
         ? g.name.startsWith("Poiyomi")
           ? "В проекте " + P[pid].shader.version
@@ -613,7 +614,7 @@ function productCard(g) {
       version && "v" + version.replace(/^v/i, ""),
       g.projectOnly
         ? "Только в проекте"
-        : g.ids.length > 1 && g.ids.length + " вар.",
+        : g.ids.length > 1 && g.ids.length + (g.kit?" арх.":" вар."),
       update
         ? "Обновление"
         : Date.now() / 1000 - g.time < 1209600
@@ -634,7 +635,7 @@ function productCard(g) {
       "Unity Package",
     `<b>${size(g.bytes)}</b><p>${date(g.time).split(",")[0]}</p>`,
     starBtn(isStar(g), "groupStar(" + g.index + ")") +
-      (!g.projectOnly && g.ids.every(i=>A[i][1]!=="Пакет") ? btn("Состав","details("+g.ids[0]+")","folder") : damaged
+      (!g.projectOnly && g.ids.every(i=>A[i][1]!=="Пакет") ? btn("Комплект","variants("+g.index+")","folder") : damaged
         ? btn("Что случилось", "details(" + g.ids[0] + ")")
         : g.projectOnly
           ? btn("Префабы", "variants(" + g.index + ")", "folder")
@@ -717,7 +718,7 @@ const knownSources = [
   "GitHub",
 ];
 function attribution(r) {
-  let url = remote(r.store).url || "",
+  let url = remote(r.store).url || r.page || "",
     m = url.match(/^https:\/\/([\w-]+)\.gumroad\.com\//i),
     j = url.match(/^https:\/\/jinxxy\.com\/([^/]+)/i);
   return {

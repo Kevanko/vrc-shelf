@@ -147,8 +147,9 @@ def describe(p,row,ev):
         if store in STORES:
             row.update(store=store,reviewed=True,title=verified['title'],author=verified['author'],
                        bases=verified['bases'],category=verified['category'])
+    if row.pop('missingVolume',False):row.pop('broken',None)
     if p.suffix.lower()=='.zip' and p.with_suffix('.z02').exists() and not p.with_suffix('.z01').exists():
-        row['broken']=True
+        row.update(broken=True,missingVolume=True)
     if row.get('store') in STORES:row['page']=STORES[row['store']]
     return row
 def match_prefab_sets(rows,members):
@@ -181,6 +182,8 @@ def refresh():
         if not row:continue
         row=describe(path,row,evidence.get(row['sha'],{}))
         row.update(extras=[],extraBytes=0,protected=bool(row.get('bundle')) or not path.is_relative_to(ROOT/'VRC Shelf/Assets'))
+        if path.suffix.lower()=='.zip' and row.get('category','').startswith('01 -') and path.parent.name.casefold()==row.get('title','').casefold():
+            row['extraBytes']=sum(x.stat().st_size for x in path.parent.iterdir() if x.is_file() and not x.is_symlink() and x.suffix.lower() not in ('.zip','.unitypackage','.rar','.7z','.ini','.lnk'))
         rows[str(path)]=row
     match_prefab_sets(rows,load(HOME/'prefabs.json'))
     save(HOME/'catalog.json',rows)

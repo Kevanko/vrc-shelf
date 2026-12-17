@@ -644,7 +644,7 @@ function details(i) {
  ${s.version ? `<p>У автора · ${esc(s.version)} ${newer(s.version, r.version) ? " · Есть обновление" : ""}</p>` : ""}
  <p class="blurb">${esc(r.description || s.desc || "")}</p>
  ${r.broken && k!=="Архив" ? '<p role="alert">Файл не прошёл проверку целостности. Выбери другую версию или замени повреждённый файл.</p>' : ""}
- ${family ? '<label>Версия или вариант<select class="fileVersion" onchange="details(Number(this.value))">'+family.ids.map(j=>'<option value="'+j+'" '+(i==j?'selected':'')+'>'+esc([info(j).version,base(A[j][0]),size(A[j][2])].filter(Boolean).join(" · "))+'</option>').join("")+'</select></label>' : ""}
+ ${family ? '<label>'+(family.kit?"Файл комплекта":"Версия или вариант")+'<select class="fileVersion" onchange="details(Number(this.value))">'+family.ids.map(j=>'<option value="'+j+'" '+(i==j?'selected':'')+'>'+esc([info(j).version,base(A[j][0]),size(A[j][2])].filter(Boolean).join(" · "))+'</option>').join("")+'</select></label>' : ""}
  <div id="kitFiles"></div>
  <label class="noteEditor">${icon("pencil", 15)} Заметка<textarea onchange="noteSave(${i},this)" maxlength="1200" placeholder="Описание, особенности установки…">${esc(notes[path] || "")}</textarea></label>
  ${r.sha || r.customKey ? `<input class="tagInput" value="${esc((r.tags || []).join(", "))}" placeholder="Теги через запятую" onchange="tagSave(${i},this)">` : ""}
