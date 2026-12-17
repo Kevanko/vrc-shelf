@@ -75,6 +75,7 @@ pub fn inbox(mode: &str, paths: &[PathBuf]) -> Result<Value, String> {
             | "consolidate"
             | "welcome"
     ) || mode.starts_with("detach-")
+        || mode.starts_with("vault-")
     {
         let script = std::env::current_exe()
             .map_err(|e| e.to_string())?

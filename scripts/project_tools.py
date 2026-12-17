@@ -16,7 +16,7 @@ def templates():
             f=p/'ProjectSettings/ProjectVersion.txt'
             if not f.is_file() or p.resolve()!=p.absolute():continue
             ver=f.read_text('utf8').splitlines()[0].split()[-1]
-            result.append(dict(name=p.name,path=str(p),version=ver,installed=(Path('C:/Program Files/Unity/Hub/Editor')/ver/'Editor/Unity.exe').is_file()))
+            result.append(dict(name=p.name,path=str(p),version=ver,installed=((Path('C:/Program Files/Unity/Hub/Editor')/ver/'Editor/Unity.exe' if os.name=='nt' else Path.home()/'Unity/Hub/Editor'/ver/'Editor/Unity')).is_file()))
     return result
 def create(req,source=None):
     cat=LIB/clean(req.get('category') or 'Без категории')
@@ -147,7 +147,7 @@ def run(root,req):
     if op=='show':
         n=req['name'];f=root/n
         check(f.is_file() and f.resolve()==f.absolute() and f.resolve().is_relative_to(root) and not Path(n).is_absolute() and '..' not in Path(n).parts,'Проверь путь')
-        subprocess.Popen(['explorer.exe','/select,',str(f)])
+        subprocess.Popen(['explorer.exe','/select,',str(f)] if os.name=='nt' else ['xdg-open',str(f.parent)])
         return True
     raise ValueError('Неизвестный запрос')
 if __name__=='__main__':

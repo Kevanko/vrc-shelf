@@ -892,9 +892,9 @@
               "</b></button>",
           )
           .join("") +
-        '<div class="space"></div><button title="Creator Companion" onclick="api(\'vcc/0\')">' +
+        '<div class="space"></div>' + (shelfDir.startsWith("/")?"":'<button title="Creator Companion" onclick="api(\'vcc/0\')">' +
         icon("open") +
-        '<span>Открыть VCC</span></button><button title="Настройки" onclick="settings()">' +
+        '<span>Открыть VCC</span></button>')+'<button title="Настройки" onclick="settings()">' +
         icon("image") +
         '<span>Настройки</span></button><div class="source" style="max-height:105px;overflow:auto"><span class="dot"></span>'+esc(shelfDir)+'<br><small>' +
         date(D.when) +

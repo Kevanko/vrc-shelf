@@ -31,7 +31,7 @@ Architecture: amd64
 Maintainer: VRC Shelf <vrc-shelf@users.noreply.github.com>
 Section: utils
 Priority: optional
-Depends: python3 (>= 3.12), python3 (<< 3.13), python3-numpy, python3-tk, python3-pil, libwebkit2gtk-4.1-0, libgtk-3-0t64, xdg-utils, libnotify-bin, curl, 7zip
+Depends: python3 (>= 3.12), python3 (<< 3.13), python3-numpy, python3-tk, python3-pil, python3-gi, gir1.2-ayatanaappindicator3-0.1, libwebkit2gtk-4.1-0, libgtk-3-0t64, xdg-utils, libnotify-bin, curl, 7zip
 Description: VRC Shelf desktop project and asset manager
 """)
         (root/'usr/share/applications/vrc-shelf.desktop').write_text("""[Desktop Entry]

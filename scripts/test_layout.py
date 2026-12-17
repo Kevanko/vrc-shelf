@@ -43,6 +43,35 @@ class LayoutTests(unittest.TestCase):
         (self.cache/"index.json").write_text(json.dumps(index)[:-1]+',"items":[\n]}',encoding="utf8")
         layout.save(self.cache/"catalog.json",{str(self.pack):{"sha":library.sha(self.pack),"category":"02 - Clothing"}})
 
+    def test_switch_history_and_conflicting_cloud_files(self):
+        import vault,sources
+        target=self.base/"disk"
+        target.mkdir()
+        back=self.base/"old-backups"
+        back.mkdir()
+        (back/"demo.zip").write_bytes(b"fixture")
+        (back/"demo.delta").write_bytes(b"change")
+        cloud=self.base/"cloud"
+        cloud.mkdir()
+        with patch.multiple(vault,ROOT=self.root,BACK=back,HOME=self.cache,CFG=self.cache/"mounted.json",PLAN=self.cache/"test-plan.json"),patch.multiple(sources,ROOT=self.root,HOME=self.cache,PATH=self.cache/"sources.json"):
+            vault.save(vault.CFG,dict(root=str(cloud),auto=False))
+            self.assertEqual(vault.run("vault-tick"),0)
+            self.assertEqual(vault.sync(),2)
+            self.assertEqual(vault.sync(),0)
+            self.assertTrue(vault.browse("browse","")["rows"][0]["folder"])
+            (cloud/"VRC Shelf/Backups/demo.zip").write_bytes(b"conflict")
+            with self.assertRaises(ValueError):vault.sync()
+            plan=vault.plan(target)
+            self.pack.write_bytes(b"changed")
+            with self.assertRaises(ValueError):vault.switch(plan["id"])
+            self.assertFalse(any(target.iterdir()))
+            vault.switch(vault.plan(target)["id"])
+            self.assertEqual((target/"VRC Shelf/Backups/demo.delta").read_bytes(),b"change")
+            self.assertEqual((target/self.pack.name).read_bytes(),b"changed")
+            self.assertTrue(self.pack.exists())
+            _,home=setup_library.prepare(target)
+            self.assertEqual(vault.load(home/"origins.json")[str(target/self.project.relative_to(self.root))],str(self.project))
+
     def test_merge(self):
         import drives,sources
         target=self.base/"disk"

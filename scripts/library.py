@@ -121,7 +121,7 @@ def extract(p,h,details=None):
         return (100 if s.endswith('.prefab') else 80 if re.search('preview|cover|thumb',s) else 70 if s.endswith('.fbx') else 10 if re.search('mask|normal|rough|metal|icon',s) else 30,len(pics[g]))
     out=classify(p,list(paths.values()))
     if broken:out['broken']=True
-    out.update(sha=h,entries=len(paths),prefabs=sum(n.lower().endswith('.prefab') for n in paths.values()),description=note)
+    out.update(sha=h,hasMesh=any(n.lower().endswith(".fbx") for n in paths.values()),entries=len(paths),prefabs=sum(n.lower().endswith('.prefab') for n in paths.values()),description=note)
     for guid in sorted(pics,key=score,reverse=True)[:10]:
         try:
             code=h[:32];thumb(pics[guid],code);out['pic']=code;break

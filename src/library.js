@@ -309,7 +309,7 @@ function settings() {
  <p>Проекты и ассеты появятся в библиотеке. На основном диске создаются только ярлыки.</p>
  <div id="sourceList"></div>
  <button class="primary" onclick="editSource()">${icon("plus")} Подключить папку</button>
- <label class="prefRow"><div class="space"><b>Уведомления Windows</b><p>Готовность библиотеки, создание ярлыков и перенос файлов.</p></div><span class="shelfSwitch"><input type="checkbox" onchange="localStorage.silentShelf=this.checked?'0':'1'" ${localStorage.silentShelf==="1"?"":"checked"}></span></label>
+ <label class="prefRow"><div class="space"><b>Системные уведомления</b><p>Готовность библиотеки, создание ярлыков и перенос файлов.</p></div><span class="shelfSwitch"><input type="checkbox" onchange="localStorage.silentShelf=this.checked?'0':'1'" ${localStorage.silentShelf==="1"?"":"checked"}></span></label>
  <label class="prefRow"><div class="space"><b>Сворачивать в трей при закрытии</b><p>Щелчок по значку открывает Shelf. Выход — через правую кнопку.</p></div><span class="shelfSwitch"><input type="checkbox" id="trayMode" onchange="api('closeMode/'+(this.checked?'tray':'exit'))"></span></label>
  <h3>${icon("history")} Автобекапы</h3>
  ${toggle("Сохранять открытые проекты", "Пока запущен Shelf, сохраняются изменения на диске. Несохранённые правки в Unity в бекап не попадут.", autoPrefs.enabled, "scheduleChange('enabled',this.checked)")}
@@ -349,6 +349,7 @@ setInterval(async () => {
           : "сохранена версия " + versionTag(result.version));
       if (!result.unchanged) {
         await readVersions();
+        mirrorBackups();
         if (mode === "project" && pid === i && tab === 4 && !m.open)
           render(true);
         toast(localStorage.lastAuto);
@@ -627,7 +628,7 @@ function details(i) {
   dialog(
     r.title || pretty(i),
     `<div class="assetSheet" data-path="${esc(path)}"><div class="visual">${gallery(i)}
- <div class="tools">${pack || /\.fbx$/i.test(path) ? B("3D-превью", "viewer", "box") : ""}${link(s.url, attribution(r).market)}</div></div>
+ <div class="tools">${(pack && r.hasMesh!==false) || /\.fbx$/i.test(path) ? B("3D-превью", "viewer", "box") : ""}${link(s.url, attribution(r).market)}</div></div>
  <div class="facts"><div class="tools"><span class="pill">${esc(category(r) || k)}</span><b>${esc(attribution(r).maker || "")}</b><span class="space"></span>${starBtn(starred.includes(path), "toggleStar(" + i + ");details(" + i + ")")}</div>
  <h3>${esc(r.bases?.join(" · ") || "")}</h3>
  <div class="statline">${[
@@ -913,6 +914,7 @@ async function job(path) {
     refresh = /^(vpm|switch|trash)\//.test(path);
     if (!refresh) render(true);
     if (saving) {
+      mirrorBackups();
       const existing = versionsByProject[P[+path.split("/")[1]].path]?.find(
         (x) => x[0] === result.existing,
       );
@@ -1054,7 +1056,8 @@ async function loadDrives() {
  <div class="driveLegend"><span>Проекты · ${size(d.projects)}</span><span>Ассеты · ${size(d.assets)}</span><span>Бекапы · ${size(d.backups)}</span></div></div>`;
         })
         .join("") +
-      `<div class="tools"><button class="primary" onclick="previewDrive(true)">${icon("folder")} Собрать на одном диске</button><button onclick="editSource()">${icon("plus")} Подключить папку</button></div>`;
+      `<div class="tools"><button class="primary" onclick="previewDrive(true)">${icon("folder")} Собрать на одном диске</button><button onclick="editSource()">${icon("plus")} Подключить папку</button><button onclick="switchLibrary()">Перенести с бекапами</button></div><div id="mountInfo"></div>`;
+    await mountInfo();
   } catch (e) {
     target.textContent = e.message;
   }
@@ -1558,4 +1561,71 @@ async function diffReview(extra = null) {
   } catch (e) {
     box.textContent = e.message;
   }
+}
+
+const vaultApi = op => api("inbox/vault-"+op);
+async function mirrorBackups(){
+  try{
+    const n=await vaultApi("tick");
+    if(n)toast("Скопировано в облачную папку · "+n);
+  }catch(e){toast("Локальная версия сохранена. Облако · "+e.message)}
+}
+async function mountInfo(action="status"){
+  const el=$("mountInfo");if(!el)return;
+  try{
+    const d=await vaultApi(action);
+    el.innerHTML=`<div class="driveLine"><div class="row"><b class="space">${icon("disk")} Облачная папка</b>
+      ${d.root?btn("Отключить","mountInfo('disconnect')"):btn("Подключить","mountInfo('connect')","plus")}</div>
+      <p class="wrap">${d.root?esc(d.root):"Выбери папку Google Drive, OneDrive или подключённого сетевого диска."}</p>
+      ${!d.root?"":d.offline?"Диск недоступен":`<p>Свободно ${size(d.free)} из ${size(d.total)} · по данным файловой системы</p>
+        <div class="tools">${btn("Открыть","browseMount()","folder","primary")}${btn("Скопировать бекапы","syncMount()","sync")}
+        <label><input type="checkbox" ${d.auto?"checked":""} onchange="mountInfo('auto-'+Number(this.checked))"> Копировать после сохранения</label></div>
+        <p>${d.last?"Последняя сверка · "+date(d.last)+" · ":""}Старые версии в облаке сохраняются. Отправкой на сервер управляет клиент диска.</p>`}</div>`;
+  }catch(e){toast(e.message)}
+}
+async function syncMount(){
+  toast("Проверяю бекапы…");
+  try{const n=await vaultApi("sync");await mountInfo();toast("Скопировано в облачную папку · "+n)}catch(e){toast(e.message)}
+}
+async function browseMount(action="browse"){
+  dialog("Облачная папка",'<p id="mountWait">Открываю…</p>');
+  const wait=$("mountWait");
+  try{
+    const d=await vaultApi(action);
+    if(!wait.isConnected||!m.open)return;
+    const back=d.top?"":btn("Выше","browseMount('up')","back");
+    dialog("Облачная папка",`<p class="wrap">${esc(d.path)}</p><div class="tools">${back}<input class="space" id="cloudFilter" placeholder="Поиск в папке">${btn("Загрузить файл","browseMount('send')","plus","primary")}</div><div id="mountList" style="overflow:auto;max-height:52vh"></div>`);
+    function draw(){
+      const q=lower($("cloudFilter").value);
+      const list=$("mountList");list.innerHTML="";
+      const rows=d.rows.filter(x=>lower(x.name).includes(q));let offset=0;
+      function more(){
+        list.insertAdjacentHTML("beforeend",rows.slice(offset,offset+100).map(x=>x.folder
+          ?`<button class="treeRow" onclick="browseMount('enter-${x.id}')">${icon("folder")} ${esc(x.name)}</button>`
+          :`<div class="treeRow">${icon("box")}<span class="space cut">${esc(x.name)}</span><small>${size(x.bytes)}</small>${x.allowed?btn("Скачать","getMounted('"+x.id+"')"):""}</div>`).join("")||"<p>Нет файлов</p>");
+        offset+=100;if(offset<rows.length){let b=document.createElement("button");b.textContent="Ещё";b.onclick=()=>{b.remove();more()};list.append(b)}
+      }more();
+    }
+    $("cloudFilter").oninput=draw;draw();
+  }catch(e){if(wait.isConnected)wait.textContent=e.message}
+}
+async function getMounted(id){
+  toast("Скачиваю и проверяю…");
+  try{const result=await vaultApi("get-"+id);m.close();await scan();toast(result)}catch(e){toast(e.message)}
+}
+async function switchLibrary(){
+  try{
+    toast("Выбери пустую папку. Проверю файлы и свободное место.");
+    const p=await vaultApi("plan");
+    if(!p)return;
+    dialog("Перенос с бекапами",`<p class="wrap">${esc(p.source)} → ${esc(p.target)}</p><h3>${size(p.bytes)} · свободно ${size(p.free)}</h3>
+    <p>Вся основная папка, включая вложенные файлы и бекапы. Дополнительные папки останутся по прежним путям (${p.external}).</p>
+    <p>После сверки SHA-256 Shelf переключится на новый диск. Исходная папка останется для отката. На время копирования закрой проекты и не меняй файлы.</p>
+    ${p.free>p.bytes+67108864?'<button class="primary" id="startSwitch">Перенести и переключиться</button>':"Недостаточно места"}`);
+    if($("startSwitch"))$("startSwitch").onclick=async e=>{
+      e.target.disabled=true;e.target.textContent="Копирую и проверяю…";
+      try{await vaultApi("switch-"+p.id);window.ipc.postMessage("restart")}
+      catch(err){toast(err.message);m.close()}
+    };
+  }catch(e){toast(e.message)}
 }

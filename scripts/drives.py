@@ -53,7 +53,7 @@ def stats():
     return list(records.values())
 
 
-def inventory(p):
+def inventory(p,ignored=None):
     result={}
     if p.is_symlink() or p.resolve()!=p or ".." in p.parts:
         raise ValueError("Недопустимый путь")
@@ -66,7 +66,10 @@ def inventory(p):
     if p.is_dir():
         def fail(e):raise e
         for base,dirs,files in os.walk(p,onerror=fail):
-            for name in dirs+files:add(Path(base)/name)
+            for name in dirs+files:
+                file=Path(base)/name
+                if ignored and file in ignored and file.is_symlink() and file.readlink()==ignored[file]:continue
+                add(file)
     return result
 
 

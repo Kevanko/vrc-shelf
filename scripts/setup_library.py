@@ -58,6 +58,9 @@ def main():
     app.withdraw()
     app.attributes("-topmost", True)
     config = CONFIG / "root.txt"
+    if os.name!="nt" and not config.exists() and (CONFIG/"linux-root.txt").is_file():
+        previous=Path((CONFIG/"linux-root.txt").read_text("utf8"))
+        if previous.is_dir():config.write_text(str(previous),"utf8")
     path = config.read_text("utf8") if config.is_file() and "--choose" not in sys.argv and not (CONFIG/"choose").exists() else ""
     if not path and not config.exists():
         sys.path.insert(0,str(Path(__file__).resolve().parent))

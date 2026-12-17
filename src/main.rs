@@ -167,7 +167,9 @@ fn route(a: &App, url: &str, auth: Option<u64>, body: &[u8]) -> Response<Vec<u8>
     if auth.is_none() {
         return send("text/plain", vec![]);
     }
-    let locked = (op == "inbox" && matches!(id, "links" | "relocate" | "consolidate" | "welcome"))
+    let locked = (op == "inbox"
+        && (matches!(id, "links" | "relocate" | "consolidate" | "welcome")
+            || id.starts_with("vault-")))
         || matches!(
             op,
             "scan"
@@ -590,6 +592,32 @@ fn main() {
     let census = app.clone();
     std::thread::spawn(move || installation_worker(census));
     let events = EventLoopBuilder::<String>::with_user_event().build();
+    #[cfg(target_os = "linux")]
+    let mut can_hide = false;
+    #[cfg(target_os = "linux")]
+    {
+        let proxy = events.create_proxy();
+        std::thread::spawn(move || {
+            use std::io::BufRead;
+            let Ok(mut child) = std::process::Command::new(setup::python())
+                .args(["-I", "-B", "/usr/lib/vrc-shelf/scripts/linux_tray.py"])
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+            else {
+                return;
+            };
+            for line in std::io::BufReader::new(child.stdout.take().unwrap())
+                .lines()
+                .map_while(Result::ok)
+            {
+                if matches!(line.as_str(), "show" | "exit" | "ready") {
+                    let _ = proxy.send_event(format!("!tray:{line}"));
+                }
+            }
+            let _ = child.wait();
+            let _ = proxy.send_event("!tray:lost".into());
+        });
+    }
     let notice = events.create_proxy();
     let restart = events.create_proxy();
     #[cfg(windows)]
@@ -676,6 +704,29 @@ fn main() {
     events.run(move |e, _, flow| {
         *flow = ControlFlow::Wait;
         if let Event::UserEvent(js) = &e {
+            #[cfg(target_os = "linux")]
+            if let Some(cmd) = js.strip_prefix("!tray:") {
+                match cmd {
+                    "ready" => can_hide = true,
+                    "exit"
+                        if app_exit.job.try_lock().is_ok()
+                            && app_exit.intake.try_lock().is_ok() =>
+                    {
+                        *flow = ControlFlow::Exit
+                    }
+                    _ => {
+                        if cmd == "lost" {
+                            if !can_hide {
+                                return;
+                            }
+                            can_hide = false;
+                        }
+                        win.set_visible(true);
+                        win.set_focus();
+                    }
+                }
+                return;
+            }
             if let Some(msg) = js.strip_prefix("!notify:") {
                 #[cfg(windows)]
                 tray::notify(win.hwnd(), msg);
@@ -709,6 +760,11 @@ fn main() {
             ..
         } = e
         {
+            #[cfg(target_os = "linux")]
+            if can_hide && home().join("tray-on-close").exists() {
+                win.set_visible(false);
+                return;
+            }
             #[cfg(windows)]
             if tray::hide_on_close() {
                 win.set_visible(false);

@@ -174,7 +174,10 @@ def organize(dest=INBOX):
 if __name__=='__main__':
     try:
         mode=sys.argv[1]
-        if mode in ("disks","consolidate","destination","mergeplan"):
+        if mode.startswith("vault-"):
+            import vault
+            result=vault.run(mode)
+        elif mode in ("disks","consolidate","destination","mergeplan"):
             import drives
             result=drives.run(mode)
         elif mode=="welcome":

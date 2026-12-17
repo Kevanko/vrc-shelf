@@ -11,3 +11,6 @@ trap 'kill "$pid" || true' EXIT
 timeout 35 xdotool search --sync --onlyvisible --name 'VRC Shelf'
 sleep 5
 kill -0 "$pid"
+import -window root "$RUNNER_TEMP/window.png"
+tesseract "$RUNNER_TEMP/window.png" stdout 2>/dev/null | tee "$RUNNER_TEMP/text"
+grep -i Example "$RUNNER_TEMP/text"

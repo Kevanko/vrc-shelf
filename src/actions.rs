@@ -39,8 +39,11 @@ pub fn reveal_reference(root: &Path, hex: &str) -> Result<Value, String> {
     } else {
         "xdg-open"
     })
-    .arg("/select,")
-    .arg(path)
+    .args(if cfg!(windows) {
+        vec![Path::new("/select,"), path.as_path()]
+    } else {
+        vec![path.parent().unwrap_or(&path)]
+    })
     .spawn()
     .map_err(err)?;
     Ok(json!(true))
@@ -128,7 +131,12 @@ fn backups() -> PathBuf {
 fn prefix(p: &Path) -> String {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    p.hash(&mut h);
+    let origins = read(&home().join("origins.json"));
+    let old = origins[p.to_string_lossy().as_ref()]
+        .as_str()
+        .map(Path::new)
+        .unwrap_or(p);
+    old.hash(&mut h);
     format!(
         "{}-{:x}-",
         p.file_name().unwrap().to_string_lossy(),
