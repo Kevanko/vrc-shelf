@@ -16,3 +16,7 @@ __pycache__/
 desktop.ini
 .vscode/
 .idea/
+
+/native/target/
+/native/outputs/
+/native/.scratch/

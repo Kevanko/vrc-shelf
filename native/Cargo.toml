@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["shelf-desktop", "vrc-get-vpm"]
+default-members = ["shelf-desktop"]
+
+[workspace.package]
+edition = "2024"
+
+authors = ["anatawa12 <anatawa12@icloud.com>"]
+homepage = "https://github.com/anatawa12/vrc-get#readme"
+repository = "https://github.com/anatawa12/vrc-get"
+license = "MPL-2.0"

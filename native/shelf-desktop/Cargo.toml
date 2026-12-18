@@ -1,0 +1,40 @@
+[package]
+name = "shelf-desktop"
+version = "0.20.14"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+eframe = { version = "0.33", default-features = false, features = ["default_fonts","glow","wayland","x11"] }
+egui-phosphor = "0.11"
+image = { version = "0.25", default-features = false, features = ["png","jpeg","webp","gif","ico"] }
+rfd = "0.18"
+indexmap = { version="2", features=["serde"] }
+serde_json = "1"
+serde = {version="1",features=["derive"]}
+base64 = "0.23"
+tempfile = "3"
+tar = "0.4"
+flate2 = "1"
+sha2 = "0.11"
+hex = "0.4"
+zip = {version="4.6.1",default-features=false,features=["deflate-flate2"]}
+sysinfo = "0.40.3"
+reqwest = {version="0.13",features=["gzip","brotli","json"]}
+jiff = {version="1",features=["serde"]}
+tokio = {version="1",features=["rt-multi-thread","time","net","io-util"]}
+url = "2"
+open = "5"
+regex = "1"
+log = "0.4"
+semver = "1"
+vrc-get-vpm = {path="../vrc-get-vpm",features=["experimental-project-management","experimental-unity-management"]}
+uuid = {version="1",features=["v4"]}
+[target.'cfg(windows)'.dependencies]
+winreg="0.56"
+windows = {version="0.101", features=["Win32_System_Pipes","Win32_Storage_FileSystem","Win32_System_Threading","Win32_Security"]}
+[target.'cfg(windows)'.build-dependencies]
+winres = {package="tauri-winres",version="0.3.7"}
+
+[target.'cfg(windows)'.dev-dependencies]
+winit = {version="0.30",default-features=false}
