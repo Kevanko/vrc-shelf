@@ -94,7 +94,8 @@ impl Shelf {
  "Запуск Unity"=>{
  label(ui,s(&item,"name"));small(ui,path);
  let version=s(&item,"version");
- let exe=item["editor"].as_str().filter(|v|!v.is_empty()).or_else(||self.data.editors.iter().find(|e|s(e,"version")==version&&Path::new(s(e,"path")).is_file()).map(|e|s(e,"path"))).unwrap_or("").to_string();
+ let exact=self.project_editor(&item);
+ let exe=exact.clone().or_else(||item["editor"].as_str().filter(|v|crate::vpm::is_editor(v)&&(Path::new(v).is_file()||self.other_editor(&item,v))).map(str::to_owned)).unwrap_or_default();
  ui.add_space(8.);
  if exe.is_empty() {
     ui.label(format!("Для проекта нужен редактор Unity {version}."));
@@ -105,13 +106,10 @@ impl Shelf {
     if action(ui,"Настройки проекта",0){self.project_info(&item)}
  }else{
     small(ui,&exe);
-    let known=self.data.editors.iter().any(|e|s(e,"path")==exe && !version.is_empty() && s(e,"version")==version);
+    let known=exact.is_some();
     if !known {ui.colored_label(colors.red,format!("Версия редактора не подтверждена. Проект создан в Unity {version}. Открытие может изменить файлы."));}
     if action(ui,if known{"Открыть в Unity"}else{"Всё равно открыть в Unity"},1)&&self.worker.is_some(){
-    if !crate::vpm::is_editor(&exe)||!Path::new(&exe).is_file()||Path::new(path).join("Temp/UnityLockfile").exists(){self.fail("Проверьте редактор или уже открытый проект".into())}
-    else if let Err(e)=crate::vpm::check_project_version(path,version){self.fail(e)}
-    else{match crate::vpm::launch_command(&exe,&item,&self.data.db["launch"]).spawn(){
-    Ok(_)=>{self.close();self.send(json!({"op":"vpm_opened","project":path}))},Err(e)=>self.fail(e.to_string())}}
+    self.start_editor(&item,&exe);
     }
  }
  },

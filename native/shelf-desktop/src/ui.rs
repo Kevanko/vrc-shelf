@@ -469,6 +469,9 @@ pub struct Shelf {
     tick: Instant,
     last_scan: Instant,
     next_check: Instant,
+    launching: HashMap<String, Instant>,
+    #[cfg(test)]
+    launch_requests: Vec<std::process::Command>,
 }
 impl Shelf {
     pub fn new(ctx: &Context, first: String) -> Self {
@@ -504,6 +507,9 @@ impl Shelf {
             logo,
             tick: Instant::now(),
             last_scan: Instant::now(),
+            launching: HashMap::new(),
+            #[cfg(test)]
+            launch_requests: Vec::new(),
             next_check: Instant::now() + Duration::from_secs(900),
         };
         if live {
@@ -1030,7 +1036,7 @@ impl Shelf {
             | "vpm_editor"
             | "vpm_args"
             | "vpm_opened" => {
-                if current {
+                if current && op != "vpm_opened" {
                     self.close();
                 }
                 self.send(json!({"op":"vpm_projects"}))

@@ -755,8 +755,8 @@ fn project_click_targets() {
                 );
                 match event {
                     0 => {
-                        assert_eq!(app.st.dialog.kind, "Запуск Unity");
-                        assert_eq!(app.st.dialog.item["path"], "D:/Test/Model 1");
+                        assert!(app.st.dialog.kind.is_empty());
+                        assert!(app.st.error.contains("версию проекта"));
                     }
                     1 => {
                         assert_eq!(app.st.page, 5);
@@ -1702,4 +1702,53 @@ fn update_prompt_waits_for_setup_and_respects_later() {
     frames(&ctx, &mut a, 860.);
     assert_eq!(a.st.dialog.item, "1.0.1");
     assert!(Shelf::mutating(&json!({"op":"install"})));
+}
+
+#[test]
+fn play_click_skips_hub_and_prevents_duplicates() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("Модель [Test]");
+    std::fs::create_dir_all(dir.join("ProjectSettings")).unwrap();
+    std::fs::write(
+        dir.join("ProjectSettings/ProjectVersion.txt"),
+        "m_EditorVersion: 2022.3.22f1",
+    )
+    .unwrap();
+    let exe = tmp
+        .path()
+        .join(if cfg!(windows) { "Unity.exe" } else { "Unity" });
+    let hub = tmp.path().join("Unity Hub.exe");
+    for file in [&exe, &hub] {
+        std::fs::write(file, b"test").unwrap();
+    }
+    for grid in [false, true] {
+        let ctx = Context::default();
+        let mut a = fixture(&ctx);
+        a.st.project_grid = grid;
+        a.data.projects.truncate(1);
+        a.data.projects[0]["path"] = json!(dir);
+        a.data.projects[0]["editor"] = json!(hub);
+        a.data.editors = vec![
+            json!({"path":hub,"version":"2022.3.22f1"}),
+            json!({"path":exe,"version":"2022.3.22f1"}),
+        ];
+        frames(&ctx, &mut a, 1100.);
+        press(&ctx, &mut a, 1100., ic::PLAY, 0);
+        assert!(a.st.dialog.kind.is_empty());
+        assert_eq!(a.launch_requests.len(), 1);
+        assert_eq!(a.launch_requests[0].get_program(), exe.as_os_str());
+        assert_eq!(
+            a.launch_requests[0].get_args().nth(1),
+            Some(dir.as_os_str())
+        );
+        press(&ctx, &mut a, 1100., ic::PLAY, 0);
+        assert_eq!(a.launch_requests.len(), 1);
+        std::fs::create_dir_all(dir.join("Temp")).unwrap();
+        let lock = dir.join("Temp/UnityLockfile");
+        std::fs::write(&lock, b"").unwrap();
+        press(&ctx, &mut a, 1100., ic::PLAY, 0);
+        assert!(a.st.notice.contains("уже открыт"));
+        assert_eq!(a.launch_requests.len(), 1);
+        std::fs::remove_file(lock).unwrap();
+    }
 }

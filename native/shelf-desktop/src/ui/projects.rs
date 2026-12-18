@@ -427,6 +427,105 @@ impl Shelf {
             }
         }
     }
+    pub(super) fn project_editor(&self, p: &Value) -> Option<String> {
+        let version = s(p, "version");
+        if version.is_empty() {
+            return None;
+        }
+        let preferred = norm(s(p, "editor"));
+        let usable = |path: &str| {
+            crate::vpm::is_editor(path)
+                && Path::new(path).is_absolute()
+                && Path::new(path).is_file()
+        };
+        let exact = self
+            .data
+            .editors
+            .iter()
+            .filter(|e| s(e, "version") == version && usable(s(e, "path")))
+            .min_by_key(|e| norm(s(e, "path")) != preferred);
+        if let Some(e) = exact {
+            return Some(s(e, "path").to_owned());
+        }
+        #[cfg(windows)]
+        if self.worker.is_some()
+            && vrc_get_vpm::version::UnityVersion::parse(version).is_some()
+            && let Some(base) = std::env::var_os("ProgramFiles")
+        {
+            let path = Path::new(&base)
+                .join("Unity/Hub/Editor")
+                .join(version)
+                .join("Editor/Unity.exe");
+            if path.is_file() {
+                return path.to_str().map(str::to_owned);
+            }
+        }
+        None
+    }
+    fn play_project(&mut self, p: &Value) {
+        let path = s(p, "path");
+        let key = norm(path);
+        self.st.error.clear();
+        if Path::new(path).join("Temp/UnityLockfile").is_file() {
+            self.launching.remove(&key);
+            self.st.notice = format!("{} уже открыт в Unity", s(p, "name"));
+            return;
+        }
+        if self
+            .launching
+            .get(&key)
+            .is_some_and(|t| t.elapsed() < Duration::from_secs(12))
+        {
+            self.st.notice = "Unity уже запускается".into();
+            return;
+        }
+        if let Err(e) = crate::vpm::check_project_version(path, s(p, "version")) {
+            self.fail(e);
+            return;
+        }
+        if let Some(exe) = self.project_editor(p) {
+            self.start_editor(p, &exe);
+        } else {
+            self.popup("Запуск Unity", p.clone());
+        }
+    }
+    pub(super) fn start_editor(&mut self, p: &Value, exe: &str) {
+        let path = s(p, "path");
+        if !crate::vpm::is_editor(exe) || !Path::new(exe).is_absolute() || !Path::new(exe).is_file()
+        {
+            self.fail("Выберите установленный редактор Unity".into());
+            return;
+        }
+        if let Err(e) = crate::vpm::check_project_version(path, s(p, "version")) {
+            self.fail(e);
+            return;
+        }
+        if Path::new(path).join("Temp/UnityLockfile").is_file() {
+            self.close();
+            self.st.notice = "Проект уже открыт в Unity".into();
+            return;
+        }
+        let cmd = crate::vpm::launch_command(exe, p, &self.data.db["launch"]);
+        #[cfg(test)]
+        self.launch_requests.push(cmd);
+        #[cfg(not(test))]
+        {
+            if self.worker.is_none() {
+                return;
+            }
+            let mut cmd = cmd;
+            if let Err(e) = cmd.spawn() {
+                self.fail(format!("Не удалось запустить Unity · {e}"));
+                return;
+            }
+        }
+        self.launching.insert(norm(path), Instant::now());
+        self.close();
+        self.st.notice = format!("Открываем {} в Unity…", s(p, "name"));
+        if p["registered"] == true {
+            self.send(json!({"op":"vpm_opened","project":path}));
+        }
+    }
     fn project_actions(&mut self, ui: &mut Ui, p: &Value, compact: bool) {
         let path = s(p, "path");
         ui.spacing_mut().item_spacing.x = 6.;
@@ -529,7 +628,7 @@ impl Shelf {
             self.packages(false)
         }
         if icon(ui, ic::PLAY, "Открыть в Unity", 1) {
-            self.popup("Запуск Unity", p.clone())
+            self.play_project(p)
         }
     }
     pub(super) fn packages(&mut self, refresh: bool) {

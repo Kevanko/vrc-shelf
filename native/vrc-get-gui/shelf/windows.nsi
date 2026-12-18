@@ -2,15 +2,15 @@ Unicode true
 RequestExecutionLevel user
 Name "VRC Shelf"
 Icon "..\icons\icon.ico"
-OutFile "..\..\outputs\VRC-Shelf-Plus-Setup-0.20.14.exe"
+OutFile "..\..\outputs\VRC-Shelf-Plus-Setup-0.20.15.exe"
 InstallDir "$LOCALAPPDATA\Programs\VRC Shelf Plus"
 SetCompressor /SOLID zlib
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
-VIProductVersion "0.20.14.0"
+VIProductVersion "0.20.15.0"
 VIAddVersionKey "ProductName" "VRC Shelf"
 VIAddVersionKey "FileDescription" "VRC Shelf Setup"
-VIAddVersionKey "FileVersion" "0.20.14"
+VIAddVersionKey "FileVersion" "0.20.15"
 VIAddVersionKey "LegalCopyright" "VRC Shelf contributors"
 Page instfiles
 AutoCloseWindow true
@@ -47,7 +47,7 @@ Section
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ALCOMShelf" "DisplayName" "VRC Shelf"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ALCOMShelf" "DisplayIcon" "$INSTDIR\VRC Shelf.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ALCOMShelf" "InstallLocation" "$INSTDIR"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ALCOMShelf" "DisplayVersion" "0.20.14"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ALCOMShelf" "DisplayVersion" "0.20.15"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ALCOMShelf" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  IfSilent +2
  Exec '"$INSTDIR\VRC Shelf.exe"'
