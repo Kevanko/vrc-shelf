@@ -1745,10 +1745,79 @@ fn play_click_skips_hub_and_prevents_duplicates() {
         assert_eq!(a.launch_requests.len(), 1);
         std::fs::create_dir_all(dir.join("Temp")).unwrap();
         let lock = dir.join("Temp/UnityLockfile");
-        std::fs::write(&lock, b"").unwrap();
+        let guard = hold_editor(&lock);
         press(&ctx, &mut a, 1100., ic::PLAY, 0);
         assert!(a.st.notice.contains("уже открыт"));
         assert_eq!(a.launch_requests.len(), 1);
+        drop(guard);
         std::fs::remove_file(lock).unwrap();
     }
+}
+
+fn hold_editor(path: &Path) -> std::fs::File {
+    let mut opts = std::fs::OpenOptions::new();
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        opts.share_mode(0);
+    }
+    opts.create(true)
+        .truncate(true)
+        .write(true)
+        .open(path)
+        .unwrap()
+}
+#[test]
+fn live_open_order_and_restart() {
+    let ctx = Context::default();
+    let mut a = fixture(&ctx);
+    let temp = tempfile::tempdir().unwrap();
+    let file = temp.path().join("opened.json");
+    let paths = (0..3)
+        .map(|i| {
+            temp.path()
+                .join(format!("Test{i}"))
+                .to_string_lossy()
+                .to_string()
+        })
+        .collect::<Vec<_>>();
+    a.data.projects.truncate(3);
+    for (p, path) in a.data.projects.iter_mut().zip(&paths) {
+        p["path"] = json!(path);
+    }
+    a.data.projects[0]["favorite"] = json!(true);
+    let lock = |i: usize| Path::new(&paths[i]).join("Temp/UnityLockfile");
+    let mut guards = vec![];
+    for i in [1, 2] {
+        std::fs::create_dir_all(lock(i).parent().unwrap()).unwrap();
+        guards.push(hold_editor(&lock(i)));
+        assert!(a.st.activity.refresh(&paths, &file));
+        a.sort_recent();
+        assert_eq!(a.data.projects[0]["path"], paths[i]);
+        std::thread::sleep(Duration::from_millis(32));
+    }
+    for grid in [false, true] {
+        a.st.project_grid = grid;
+        let labels = frames(&ctx, &mut a, 1340.);
+        assert_eq!(
+            labels
+                .iter()
+                .find(|t| t.contains("Аватар · Model"))
+                .unwrap(),
+            "Аватар · Model 2"
+        );
+        assert!(labels.iter().any(|t| t.contains("В Unity")));
+    }
+    drop(guards.pop());
+    #[cfg(not(windows))]
+    std::fs::remove_file(lock(2)).unwrap();
+    assert!(a.st.activity.refresh(&paths, &file));
+    a.sort_recent();
+    assert_eq!(a.data.projects[0]["path"], paths[1]);
+    drop(guards.pop());
+    std::fs::remove_file(lock(1)).unwrap();
+    a.st.activity = backend::ProjectActivity::load(&file);
+    a.sort_recent();
+    assert_eq!(a.data.projects[0]["path"], paths[2]);
+    assert!(a.st.activity.active.is_empty());
 }

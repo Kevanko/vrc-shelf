@@ -358,7 +358,7 @@ fn matches(hay: &str, query: &str) -> bool {
 pub(crate) fn leaf(p: &str) -> &str {
     p.rsplit(['\\', '/']).next().unwrap_or("")
 }
-fn norm(p: &str) -> String {
+pub(crate) fn norm(p: &str) -> String {
     if cfg!(windows) {
         p.replace('/', "\\").to_lowercase()
     } else {
@@ -427,6 +427,7 @@ struct State {
     grid: bool,
     project_grid: bool,
     pinned_project: bool,
+    activity: backend::ProjectActivity,
     project_sort: usize,
     project_reverse: bool,
     writes: usize,
@@ -757,6 +758,17 @@ impl Shelf {
             self.send(json!({"op":if self.st.tab==7{"history"}else{"versions"},"project":self.st.project,"vcc":self.data.db["backup"]}))
         }
     }
+    fn sort_recent(&mut self) {
+        let activity = &self.st.activity;
+        self.data.projects.sort_by_cached_key(|p| {
+            let k = norm(s(p, "path"));
+            std::cmp::Reverse((
+                activity.active.contains_key(&k),
+                activity.opened.get(&k).copied(),
+                p["date"].as_i64(),
+            ))
+        });
+    }
     fn merge(&mut self) {
         let mut seen = HashSet::new();
         self.data.projects = arr(&self.data.db, "projects")
@@ -765,12 +777,16 @@ impl Shelf {
             .filter(|p| seen.insert(norm(s(p, "path"))))
             .cloned()
             .collect();
-        self.data.projects.sort_by_key(|r| {
-            std::cmp::Reverse((
-                r["favorite"] == true,
-                r["date"].as_i64().unwrap_or_default(),
-            ))
-        });
+        if let Some(worker) = &self.worker {
+            let _ = worker.watch_projects.send(
+                self.data
+                    .projects
+                    .iter()
+                    .map(|p| s(p, "path").to_owned())
+                    .collect(),
+            );
+        }
+        self.sort_recent();
         if !self
             .data
             .projects
@@ -1210,6 +1226,14 @@ impl Shelf {
         }
     }
     fn poll(&mut self, ctx: &Context) {
+        if let Some(activity) = self
+            .worker
+            .as_ref()
+            .and_then(|w| w.activity.try_iter().last())
+        {
+            self.st.activity = activity;
+            self.sort_recent();
+        }
         for _ in 0..64 {
             let Some(entry) = self.journal.as_ref().and_then(|j| j.events.try_recv().ok()) else {
                 break;

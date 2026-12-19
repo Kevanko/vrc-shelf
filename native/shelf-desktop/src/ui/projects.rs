@@ -15,7 +15,7 @@ fn project_columns(width: f32) -> [(usize, &'static str, f32); 5] {
         (2, "Тип", ty),
         (3, "Unity", version),
         (4, "Создан", created),
-        (5, "Изменён", modified),
+        (5, "Открытие", modified),
     ]
 }
 fn package_check(ui: &mut Ui, checked: &mut bool, mixed: bool, enabled: bool) -> Response {
@@ -192,15 +192,24 @@ impl Shelf {
                     }
                     4 => a["created"].as_i64().cmp(&b["created"].as_i64()),
                     6 => size(a).cmp(&size(b)),
-                    _ => a["date"].as_i64().cmp(&b["date"].as_i64()),
+                    _ => self
+                        .st
+                        .activity
+                        .opened
+                        .get(&norm(s(a, "path")))
+                        .cmp(&self.st.activity.opened.get(&norm(s(b, "path"))))
+                        .then_with(|| a["date"].as_i64().cmp(&b["date"].as_i64())),
                 };
-                (b["favorite"] == true).cmp(&(a["favorite"] == true)).then(
-                    if self.st.project_reverse {
+                self.st
+                    .activity
+                    .active
+                    .contains_key(&norm(s(b, "path")))
+                    .cmp(&self.st.activity.active.contains_key(&norm(s(a, "path"))))
+                    .then(if self.st.project_reverse {
                         cmp
                     } else {
                         cmp.reverse()
-                    },
-                )
+                    })
             })
         }
         if list.is_empty() {
@@ -229,6 +238,7 @@ impl Shelf {
                 self.st.project_sort,
                 self.st.project_reverse,
                 &self.st.query,
+                self.st.activity.active.iter().max_by_key(|(_, t)| *t),
                 grid,
             ))
             .auto_shrink([false, false])
@@ -258,7 +268,7 @@ impl Shelf {
     fn project_row(&mut self, ui: &mut Ui, p: &Value, grid: bool) {
         let path = s(p, "path");
         let key = norm(path);
-        let size = &self.data.storage["sizes"][key];
+        let size = &self.data.storage["sizes"][&key];
         let size = size["bytes"].as_u64().map(bytes).unwrap_or_default();
         let kind = if s(p, "kind").contains("World") {
             "Мир"
@@ -267,8 +277,20 @@ impl Shelf {
         } else {
             "Unity"
         };
-        let date = p["date"].as_i64().map(date).unwrap_or_default();
-        let active = self.worker.is_some() && Path::new(path).join("Temp/UnityLockfile").is_file();
+        let active = self.st.activity.active.contains_key(&key);
+        let date = self
+            .st
+            .activity
+            .opened
+            .get(&key)
+            .copied()
+            .map(date)
+            .unwrap_or_else(|| "—".into());
+        let shown = if let Some((day, time)) = date.split_once("  ") {
+            format!("{}  {time}", day.get(..5).unwrap_or(day))
+        } else {
+            date.clone()
+        };
         let width = ui.available_width();
         let cols = project_columns(width);
         let compact = width < 805.;
@@ -308,7 +330,14 @@ impl Shelf {
                         self.project_info(p)
                     }
                     label(ui, s(p, "name"));
-                    small(ui, format!("{kind}  ·  Unity {}   {size}", s(p, "version")));
+                    if active {
+                        ui.colored_label(
+                            palette(ui).green,
+                            format!("● В Unity  ·  {shown}   {size}"),
+                        );
+                    } else {
+                        small(ui, format!("{kind}  ·  Unity {}   {size}", s(p, "version")));
+                    }
                     small(ui, path);
                     ui.horizontal(|ui| {
                         self.project_star(ui, p);
@@ -381,9 +410,11 @@ impl Shelf {
                                 ui.add_space(10.);
                                 ui.add(
                                     Label::new(
-                                        RichText::new(
-                                            value.split_whitespace().next().unwrap_or("—"),
-                                        )
+                                        RichText::new(if idx == 5 {
+                                            shown.as_str()
+                                        } else {
+                                            value.split_whitespace().next().unwrap_or("—")
+                                        })
                                         .size(14.),
                                     )
                                     .truncate(),
@@ -466,7 +497,7 @@ impl Shelf {
         let path = s(p, "path");
         let key = norm(path);
         self.st.error.clear();
-        if Path::new(path).join("Temp/UnityLockfile").is_file() {
+        if backend::editor_active(&Path::new(path).join("Temp/UnityLockfile")) {
             self.launching.remove(&key);
             self.st.notice = format!("{} уже открыт в Unity", s(p, "name"));
             return;
@@ -500,7 +531,7 @@ impl Shelf {
             self.fail(e);
             return;
         }
-        if Path::new(path).join("Temp/UnityLockfile").is_file() {
+        if backend::editor_active(&Path::new(path).join("Temp/UnityLockfile")) {
             self.close();
             self.st.notice = "Проект уже открыт в Unity".into();
             return;

@@ -7,6 +7,8 @@ pub type Reply = (Value, Result<Value, String>);
 pub struct Worker {
     pub home: PathBuf,
     tx: Sender<Value>,
+    pub watch_projects: Sender<Vec<String>>,
+    pub activity: Receiver<ProjectActivity>,
     art: Sender<(String, Value)>,
     pub images: Receiver<(String, Option<egui::ColorImage>)>,
     pub events: Receiver<Reply>,
@@ -40,9 +42,99 @@ pub(crate) fn decode(data: &str) -> Option<egui::ColorImage> {
         img.as_raw(),
     ))
 }
+#[derive(Default, Clone, PartialEq, Debug)]
+pub struct ProjectActivity {
+    pub active: std::collections::BTreeMap<String, i64>,
+    pub opened: std::collections::BTreeMap<String, i64>,
+}
+pub fn editor_active(lock: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        matches!(fs::File::open(lock),Err(e) if matches!(e.raw_os_error(),Some(32|33)))
+    }
+    #[cfg(not(windows))]
+    {
+        lock.is_file()
+    }
+}
+impl ProjectActivity {
+    pub fn load(file: &Path) -> Self {
+        Self {
+            opened: serde_json::from_value(read(file)).unwrap_or_default(),
+            ..Default::default()
+        }
+    }
+    pub fn refresh(&mut self, paths: &[String], file: &Path) -> bool {
+        let mut active = std::collections::BTreeMap::new();
+        let mut dirty = false;
+        for path in paths {
+            let lock = Path::new(path).join("Temp/UnityLockfile");
+            let Ok(meta) = lock.metadata() else { continue };
+            if !meta.is_file() || !editor_active(&lock) {
+                continue;
+            }
+            let key = crate::ui::norm(path);
+            let opened = self.active.get(&key).copied().unwrap_or_else(|| {
+                meta.created()
+                    .into_iter()
+                    .chain(meta.modified())
+                    .max()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|t| t.as_millis() as i64)
+                    .unwrap_or_default()
+            });
+            active.insert(key.clone(), opened);
+            if self.opened.get(&key) != Some(&opened) {
+                self.opened.insert(key, opened);
+                dirty = true;
+            }
+        }
+        if dirty && let Err(e) = self.save(file) {
+            log::warn!("Failed to save project activity: {e}");
+        }
+        let changed = self.active != active;
+        self.active = active;
+        changed
+    }
+    fn save(&self, file: &Path) -> std::io::Result<()> {
+        let dir = file.parent().unwrap();
+        fs::create_dir_all(dir)?;
+        let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
+        serde_json::to_writer(&mut tmp, &self.opened)?;
+        tmp.persist(file)?;
+        Ok(())
+    }
+}
 impl Worker {
     pub fn start(ctx: &egui::Context) -> Self {
         let home = home();
+        let (watch_projects, rx_paths) = channel::<Vec<String>>();
+        let (send_activity, activity) = channel();
+        let file = home.join("opened-projects.json");
+        let ctx_activity = ctx.clone();
+        std::thread::spawn(move || {
+            let mut state = ProjectActivity::load(&file);
+            let mut paths = Vec::new();
+            loop {
+                let reset = match rx_paths.recv_timeout(std::time::Duration::from_secs(1)) {
+                    Ok(p) => {
+                        paths = p;
+                        while let Ok(new) = rx_paths.try_recv() {
+                            paths = new;
+                        }
+                        true
+                    }
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                    Err(_) => false,
+                };
+                if state.refresh(&paths, &file) || reset {
+                    if send_activity.send(state.clone()).is_err() {
+                        break;
+                    }
+                    ctx_activity.request_repaint();
+                }
+            }
+        });
         let (tx, rx) = channel::<Value>();
         let (reply, events) = channel();
         let (art, pictures) = channel::<(String, Value)>();
@@ -91,6 +183,8 @@ impl Worker {
         });
         Self {
             home,
+            watch_projects,
+            activity,
             tx,
             art,
             images,
